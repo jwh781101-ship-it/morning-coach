@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="아침코치">
 <title>아침 운동 코치</title>
 <style>
-:root{--bg:#0f1420;--card:#1a2233;--card2:#232d45;--ink:#eef2fa;--sub:#9aa7bf;--line:#2f3a56;--acc:#4f8cff;--walk:#7ed957;--run:#ff9f1c;--hirun:#ff4d4f;--str:#3b82f6;--rest:#8b93a1;--stretch:#2dd4bf;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--r:16px}
+:root{--bg:#0f1420;--card:#1a2233;--card2:#232d45;--ink:#eef2fa;--sub:#9aa7bf;--line:#2f3a56;--acc:#4f8cff;--walk:#7ed957;--run:#ff9f1c;--hirun:#ff4d4f;--str:#3b82f6;--rest:#8b93a1;--stretch:#2dd4bf;--cx:#c084fc;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--r:16px}
 [data-theme=light]{--bg:#f1f4fa;--card:#ffffff;--card2:#eaeef7;--ink:#141a29;--sub:#58647d;--line:#d5dcec}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:16px;line-height:1.45}
@@ -280,6 +280,22 @@ POSES.inclM1=Object.assign({},POSES.walkM1,{r:-9});
 POSES.inclM2=Object.assign({},POSES.walkM2,{r:-9});
 POSES.kneeUpM=mirP(POSES.kneeUp);
 POSES.armsBack=PZ([60,16,60,27,60,55,48,28,34,28,47,29,33,29,60,74,61,91,60,74,59,91]);
+const BIKEX='<g stroke="var(--sub)" stroke-width="2.5" fill="none" stroke-linecap="round"><circle cx="22" cy="80" r="12"/><circle cx="98" cy="80" r="12"/><g transform="rotate({{OFF}} 22 80)" stroke-width="1.5"><line x1="11" y1="80" x2="33" y2="80"/><line x1="22" y1="69" x2="22" y2="91"/></g><g transform="rotate({{OFF}} 98 80)" stroke-width="1.5"><line x1="87" y1="80" x2="109" y2="80"/><line x1="98" y1="69" x2="98" y2="91"/></g><path d="M22 80L58 80L48 60L22 80M48 60L84 56M58 80L84 56M84 56L98 80M84 56L88 53"/><path d="M41 58h12" stroke-width="4"/></g>';
+function bikePose(th){
+ const P=[50,57],BB=[58,80],r=8,L=19.5,rd=v=>Math.round(v*10)/10;
+ const foot=a=>[BB[0]+r*Math.cos(a),BB[1]+r*Math.sin(a)];
+ const knee=F=>{const dx=F[0]-P[0],dy=F[1]-P[1],len=Math.hypot(dx,dy),d=Math.min(len,2*L-0.5),a=d/2,h=Math.sqrt(Math.max(0,L*L-a*a)),ux=dx/len,uy=dy/len;return [P[0]+ux*a+uy*h,P[1]+uy*a-ux*h]};
+ const FA=foot(th),FB=foot(th+Math.PI),KA=knee(FA),KB=knee(FB);
+ return PZ([77,29,72,38,50,57,81,47,88,54,80,46,87,53].concat(KA,FA,KB,FB).map(rd),{x:BIKEX});
+}
+for(let i=0;i<8;i++)POSES['bike'+i]=bikePose(-Math.PI/2+i*Math.PI/4);
+const ROPEX='<ellipse cx="64" cy="50" rx="21" ry="42" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="9 7" stroke-dashoffset="{{OFF}}"/>';
+POSES.ropeA=PZ([60,16,60,27,60,55,66,42,74,50,64,42,72,49,60,74,61,91,59,74,59,91],{x:ROPEX});
+POSES.ropeB=PZ([60,7,60,18,60,46,66,33,74,41,64,33,72,40,61,62,57,80,59,62,63,80],{x:ROPEX});
+const STAIRX='<g stroke="var(--sub)" stroke-width="3" fill="none" stroke-linecap="round"><path d="M90 72V30"/><path d="M90 40H78"/></g>';
+POSES.stairA=PZ([60,14,60,25,58,53,70,42,78,40,69,43,77,41,70,66,68,80,57,72,54,91],{x:STAIRX,nf:1,st:1});
+POSES.stairM=PZ([60,14,60,25,58,54,70,42,78,40,69,43,77,41,62,72,60,86,60,72,58,86],{x:STAIRX,nf:1,st:1});
+POSES.stairB=mirP(POSES.stairA);
 function drawPose(p){
  const a=p.a,pt=i=>[a[i*2],a[i*2+1]];
  const [H,N,Pv,EA,HA,EB,HB,KA,FA,KB,FB]=[0,1,2,3,4,5,6,7,8,9,10].map(pt);
@@ -295,7 +311,7 @@ function drawPose(p){
 function panel(p,ox){
  return `<g transform="translate(${ox},0)">`+(p.w?`<line x1="${p.w}" y1="-4" x2="${p.w}" y2="92" stroke="var(--line)" stroke-width="5"/>`:'')+
  `<line x1="4" y1="92" x2="116" y2="92" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>`+
- `<g${p.r?` transform="rotate(${p.r} 60 92)"`:''}>${(p.x||'').replace('{{OFF}}',BOFF)}${drawPose(p)}</g></g>`;
+ `<g${p.r?` transform="rotate(${p.r} 60 92)"`:''}>${(p.x||'').replace(/\{\{OFF\}\}/g,BOFF)}${p.st?[16,20].map(i=>'<rect x="'+(p.a[i]-8)+'" y="'+(p.a[i+1]+1)+'" width="24" height="4" rx="2" fill="var(--line)"/>').join(''):''}${drawPose(p)}</g></g>`;
 }
 function figSvgStatic(ex,idx){
  const [a,b]=ex.pose.map(k=>POSES[k]);
@@ -312,6 +328,9 @@ const ANIM={
  incline_walk:{k:['inclA','inclM1','inclB','inclM2'],T:1.1,m:'cyc',lin:1,bv:34},
  treadmill_run:{k:['runA','runM1','runB','runM2'],T:.62,m:'cyc',lin:1,bv:90},
  knee_up:{k:['stand','kneeUp','stand','kneeUpM'],T:2,m:'cyc'},
+ bike:{k:['bike0','bike1','bike2','bike3','bike4','bike5','bike6','bike7'],T:.9,m:'cyc',lin:1,bv:420,bm:360},
+ jump_rope:{k:['ropeA','ropeB'],T:.55,m:'cyc',bv:90},
+ stair_climber:{k:['stairA','stairM','stairB','stairM'],T:1.4,m:'cyc',lin:1},
  mountain_climber:{k:['climbA','climbB'],T:1,m:'cyc'},
  arm_circle:{k:['armsFwd','armsUp','armsBack','stand'],T:3,m:'cyc',lin:1}
 };
@@ -323,7 +342,7 @@ function animOf(ex){
 const smo=x=>x*x*(3-2*x);
 function lerpPose(A,B,f){
  const L=(x,y)=>x+(y-x)*f;
- return {a:A.a.map((v,i)=>L(v,B.a[i])),x:A.x,w:A.w,nf:f<.5?A.nf:B.nf,b:L(A.b||0,B.b||0),r:L(A.r||0,B.r||0)};
+ return {a:A.a.map((v,i)=>L(v,B.a[i])),x:A.x,w:A.w,st:A.st,nf:f<.5?A.nf:B.nf,b:L(A.b||0,B.b||0),r:L(A.r||0,B.r||0)};
 }
 function poseAt(an,now){
  const ks=an.k.map(k=>POSES[k]),ph=((now/1000)/an.T)%1;
@@ -334,7 +353,7 @@ function poseAt(an,now){
  return lerpPose(ks[0],ks[1],f);
 }
 function frameInner(ex,now){
- const an=animOf(ex);BOFF=an.bv?((now/1000)*an.bv)%16:0;
+ const an=animOf(ex);BOFF=an.bv?((now/1000)*an.bv)%(an.bm||16):0;
  const h=panel(poseAt(an,now),0);BOFF=0;return h;
 }
 function figSvg(ex,idx){
@@ -366,6 +385,9 @@ E('treadmill_run','러닝','유산소',['심폐','전신','대퇴사두','종아
 E('incline_walk','경사 걷기','유산소',['심폐','둔근','종아리','햄스트링'],5.3,0,false,['inclA','inclB'],[1,900],[],{sp:[5,5],incline:4,steps:['경사를 3~5%로 올리고 속도는 4.5~5.0으로 맞추세요.','손잡이를 잡지 말고 팔을 흔드세요.','상체는 곧게, 엉덩이에 힘을 주며 발을 디디세요.','무릎이 끝까지 펴지도록 걸으세요.'],breathing:'코로 들이쉬고 입으로 내쉬며 일정한 리듬을 유지하세요.',mistakes:['경사가 높아 상체가 많이 숙여짐','손잡이에 체중을 실음'],cautions:['종아리나 아킬레스건이 당기면 경사를 낮추세요.'],easier:'경사 2%로 낮추기',harder:'경사 6~8%로 올리기'});
 E('easy_walk','가벼운 산책','유산소',['심폐','전신'],2.8,0,false,['walkA','walkB'],[1,1200],[],{sp:[4.5,5],steps:['편한 속도(4.5~5.0)로 팔을 자연스럽게 흔드세요.','시선은 정면, 어깨 힘을 빼세요.','몸이 풀리는 느낌으로 가볍게 걸으세요.'],breathing:'자연스럽게 코로 호흡하세요.',mistakes:['스마트폰을 보며 고개가 숙여짐'],cautions:['휴식일에는 숨이 차지 않는 강도로만 하세요.'],easier:'속도 4.0으로 낮추기',harder:'속도 5.5로 올리기'});
 /* --- 하체 --- */
+E('bike','자전거','유산소',['심폐','대퇴사두','둔근','햄스트링'],7.5,0,false,['bike0','bike2'],[1,1800],['무릎'],{sp:[15,20],steps:['안장 높이는 페달이 가장 아래일 때 무릎이 살짝 굽혀지는 정도로 맞추세요.','등은 곧게 펴고 핸들은 가볍게 잡으세요. 어깨 힘은 빼세요.','발 앞쪽으로 원을 그리듯 부드럽게 페달을 돌리세요.','숨이 차도 대화는 가능한 강도(분당 60~90회전)를 유지하세요.'],breathing:'코로 들이쉬고 입으로 내쉬며 페달 리듬에 맞추세요.',mistakes:['안장이 너무 낮아 무릎이 많이 굽혀짐','등이 굽고 어깨가 올라감'],cautions:['무릎이 아프면 저항이나 속도를 낮추세요.','야외에서는 헬멧을 쓰고 주변을 살피세요.'],easier:'속도를 12~15km/h로 낮추기',harder:'20~25km/h 구간을 섞기'});
+E('jump_rope','줄넘기','유산소',['심폐','종아리','전신'],11.8,0,false,['ropeA','ropeB'],[1,600],['무릎','발목','종아리'],{sp:[90,110],steps:['줄 가운데를 밟았을 때 손잡이가 겨드랑이 높이에 오도록 길이를 맞추세요.','팔꿈치를 옆구리에 붙이고 손목으로 줄을 돌리세요.','발끝으로 가볍게, 줄이 지나갈 높이(2~3cm)만 뛰세요.','착지할 때 무릎을 살짝 굽혀 충격을 줄이세요.'],breathing:'코로 짧게 들이쉬고 입으로 내쉬며 뛰는 리듬에 맞추세요.',mistakes:['너무 높이 뜀','어깨와 팔로 크게 돌림'],cautions:['푹신한 바닥에서 하세요. 무릎·발목·종아리가 아프면 바로 중단하세요.','처음엔 1분 뛰고 쉬는 식으로 나눠서 하세요.'],easier:'1분 뛰고 30초 걷기를 반복',harder:'이중뛰기나 분당 120회 이상'});
+E('stair_climber','천국의 계단','유산소',['심폐','둔근','대퇴사두','종아리'],9,0,false,['stairA','stairB'],[1,1200],['무릎','발목'],{sp:[4,8],steps:['손잡이는 가볍게만 잡고 몸을 세우세요. 체중을 손잡이에 싣지 마세요.','발 전체로 발판을 밟고 한 칸씩 번갈아 올라가세요.','엉덩이에 힘을 주고 허리는 곧게 펴세요.','단계는 대화가 가능한 정도에서 시작하세요.'],breathing:'두 걸음에 들이쉬고 두 걸음에 내쉬세요.',mistakes:['손잡이에 기대 체중을 실음','상체가 앞으로 많이 숙여짐'],cautions:['무릎이나 발목이 아프면 단계를 낮추거나 중단하세요.','어지러우면 바로 단계를 낮추고 멈추세요.'],easier:'단계를 1~2 낮추기',harder:'단계를 올리거나 한 칸 건너 올라가기'});
 E('squat','스쿼트','하체',['대퇴사두','둔근','햄스트링','하체'],5.0,3,false,['armsFwd','squatDown'],[3,15],['무릎','허벅지 앞','허리'],{steps:['발을 어깨너비로 벌리고 발끝은 약간 바깥으로 향하세요.','엉덩이를 뒤로 빼며 의자에 앉듯이 내려가세요.','허벅지가 바닥과 가까워질 때까지(편한 만큼) 내려가세요.','발바닥 전체로 바닥을 밀며 일어나 엉덩이에 힘을 주세요.'],breathing:'내려가며 들이쉬고 올라오며 내쉬세요.',mistakes:['무릎이 안쪽으로 모임','뒤꿈치가 들리고 허리가 둥글게 말림'],cautions:['무릎 통증이 있으면 얕게 하거나 월 스쿼트로 바꾸세요.'],easier:'의자에 앉았다 일어나기, 얕게 내려가기',harder:'3초 내려가기, 1.5초 멈춤'});
 E('reverse_lunge','리버스 런지','하체',['대퇴사두','둔근','햄스트링','하체'],5.0,3.5,true,['standHip','lungeEnd'],[2,8],['무릎','허벅지 앞','허벅지 뒤','고관절','허리'],{steps:['허리에 손을 얹고 바르게 서세요.','한 발을 뒤로 크게 내딛고 뒷무릎을 바닥 가까이 내리세요.','앞무릎이 발끝을 넘지 않게, 상체는 곧게 유지하세요.','앞발 뒤꿈치로 밀어 처음 자세로 돌아오세요.','좌우 한 번씩 반복하세요.'],breathing:'내려가며 들이쉬고 올라오며 내쉬세요.',mistakes:['앞무릎이 안쪽으로 무너짐','상체가 앞으로 숙여짐'],cautions:['균형이 불안하면 벽이나 의자를 가볍게 잡으세요.','무릎 통증이 있으면 하지 마세요.'],easier:'깊이를 얕게, 벽 잡고 하기',harder:'덤벨(물병) 들고 하기'});
 E('side_leg_raise','옆으로 다리들기','하체',['둔근','고관절','내전근','하체'],3.5,2.5,true,['sideLegA','sideLegB'],[2,15],['고관절'],{steps:['옆으로 누워 아래 팔로 머리를 받치세요.','몸통은 일직선, 위쪽 다리를 곧게 펴세요.','발끝이 정면을 향하게 하고 위쪽 다리를 천천히 45도까지 올리세요.','1초 멈췄다가 천천히 내리세요. 반대쪽도 같은 횟수 하세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['몸통이 뒤로 젖혀지며 반동 사용','다리를 너무 높이 올려 골반이 돌아감'],cautions:['고관절이 불편하면 범위를 줄이거나 클램쉘로 바꾸세요.'],easier:'무릎을 굽힌 채 올리기',harder:'발목 밴드나 3초 유지 추가'});
@@ -414,8 +436,8 @@ const LEVELS=['약간','중간','심함'];
 /* =====================================================================
    3. 단계(step) 도구 / 시간·칼로리·거리 계산
    ===================================================================== */
-const KC={walk:'--walk',run:'--run',hirun:'--hirun',strength:'--str',rest:'--rest',stretch:'--stretch'};
-const KN={walk:'걷기',run:'러닝',hirun:'고강도 러닝',strength:'근력',rest:'휴식·전환',stretch:'스트레칭'};
+const KC={cx:'--cx',walk:'--walk',run:'--run',hirun:'--hirun',strength:'--str',rest:'--rest',stretch:'--stretch'};
+const KN={cx:'기타 유산소',walk:'걷기',run:'러닝',hirun:'고강도 러닝',strength:'근력',rest:'휴식·전환',stretch:'스트레칭'};
 const mid=(a,b)=>r1((a+b)/2);
 function mkStep(exId,o){
  const ex=EX[exId];const s={id:uid(),type:ex.cat==='유산소'?'cardio':'strength',name:ex.name,exerciseId:exId};
@@ -425,10 +447,21 @@ function mkStep(exId,o){
  if(s.type==='cardio'&&s.speed==null)s.speed=mid(s.speedMin,s.speedMax);
  return s;
 }
+const ACT={
+ bike:{unit:'km/h',dec:1,step:0.5,lo:5,hi:40,pre:'',say:'',dist:1,met:s=>s.speed<16?6.8:s.speed<19?8:s.speed<22?10:12},
+ jump_rope:{unit:'회/분',dec:0,step:5,lo:40,hi:200,pre:'분당 ',say:'회',dist:0,met:s=>s.speed<100?8.8:s.speed<120?11.8:12.3},
+ stair_climber:{unit:'단계',dec:0,step:1,lo:1,hi:20,pre:'',say:'단계',dist:0,met:s=>3.5+0.75*s.speed}
+};
+const actOf=s=>s&&s.exerciseId?ACT[s.exerciseId]:null;
+const spR=(s,v)=>v.toFixed(actOf(s)?actOf(s).dec:1);
+const spN=s=>spR(s,s.speed);
+const spU=s=>actOf(s)?actOf(s).unit:'km/h';
+const spV=s=>{const a=actOf(s);return a?a.pre+spN(s)+a.say:s.speed.toFixed(1)};
 const kindOf=s=>{
  if(s.type==='rest')return 'rest';
  if(s.type==='strength')return EX[s.exerciseId]&&EX[s.exerciseId].cat==='스트레칭'?'stretch':'strength';
  if(s.exerciseId==='treadmill_run')return s.speedMin>=7.0?'hirun':'run';
+ if(actOf(s))return 'cx';
  return 'walk';
 };
 const restOf=s=>s.restSec!=null?s.restSec:(S&&S.profile?S.profile.restSecDefault:45);
@@ -456,11 +489,11 @@ function acsm(speed,inc,w){ // kcal/분
 }
 const metKcal=(met,w,sec)=>met*w*sec/3600;
 function stepKcal(s,w){
- if(s.type==='cardio')return acsm(s.speed,s.incline,w)*s.durationSec/60;
+ if(s.type==='cardio'){const a=actOf(s);return a?metKcal(a.met(s),w,s.durationSec):acsm(s.speed,s.incline,w)*s.durationSec/60}
  if(s.type==='rest')return metKcal(1.3,w,s.durationSec);
  const ex=EX[s.exerciseId];return metKcal(ex.met,w,strengthWork(s))+metKcal(1.3,w,Math.max(0,s.sets-1)*restOf(s));
 }
-const stepDist=s=>s.type==='cardio'?s.speed*s.durationSec/3600:0;
+const stepDist=s=>s.type==='cardio'&&(!actOf(s)||actOf(s).dist)?s.speed*s.durationSec/3600:0;
 function planTotals(steps){
  const w=S.profile?S.profile.weightKg:65;const pl=expand(steps);
  return {sec:pl.reduce((a,s)=>a+stepSec(s),0),kcal:pl.reduce((a,s)=>a+stepKcal(s,w),0),km:pl.reduce((a,s)=>a+stepDist(s),0)};
@@ -468,7 +501,7 @@ function planTotals(steps){
 function speedTxt(s){return s.speedMin!==s.speedMax?`${s.speed.toFixed(1)} km/h (${s.speedMin.toFixed(1)}~${s.speedMax.toFixed(1)})`:`${s.speed.toFixed(1)} km/h`}
 function stepDetail(s){
  if(s.type==='rest')return s.name;
- if(s.type==='cardio')return `${s.speed.toFixed(1)} km/h`+(s.incline?` · 경사 ${s.incline}%`:'');
+ if(s.type==='cardio')return `${spN(s)} ${spU(s)}`+(s.incline?` · 경사 ${s.incline}%`:'');
  const ex=EX[s.exerciseId];
  if(ex.hold)return `${s.secPerRep}초 유지${s.perSide?' (좌·우)':''} × ${s.sets}세트`;
  return `${s.perSide?'좌우 ':''}${s.reps}회 × ${s.sets}세트 · 휴식 ${restOf(s)}초`;
@@ -480,7 +513,7 @@ function stepLine(s){ // 비교 화면용 한 줄
  return `${s.name} ${s.perSide?'좌우 ':''}${s.reps}×${s.sets}`;
 }
 function shortLabel(s){
- if(s.type==='cardio')return s.speed.toFixed(1);
+ if(s.type==='cardio')return spN(s);
  if(s.type==='rest')return '';
  const ex=EX[s.exerciseId];return ex.hold?`${s.secPerRep}초`:`${s.reps}×${s.sets}`;
 }
@@ -774,7 +807,7 @@ function tlHtml(steps){
  const segs=pl.map(s=>{const k=kindOf(s),w=stepSec(s)/tot*100;
   return '<div class="seg" style="width:'+w+'%;background:var('+KC[k]+');color:'+(k==='strength'?'#fff':'#10151f')+'" title="'+esc(s.name)+'">'+(w>=7?esc(shortLabel(s)):'')+'</div>'}).join('');
  const used=[...new Set(pl.map(kindOf))];
- return '<div class="tl" role="img" aria-label="운동 타임라인">'+segs+'</div><div class="legend">'+['walk','run','hirun','strength','stretch','rest'].filter(k=>used.includes(k)||k==='rest').map(k=>'<span><i style="background:var('+KC[k]+')"></i>'+KN[k]+'</span>').join('')+'</div>';
+ return '<div class="tl" role="img" aria-label="운동 타임라인">'+segs+'</div><div class="legend">'+['walk','run','hirun','cx','strength','stretch','rest'].filter(k=>used.includes(k)||k==='rest').map(k=>'<span><i style="background:var('+KC[k]+')"></i>'+KN[k]+'</span>').join('')+'</div>';
 }
 function cardsHtml(steps){
  return expand(steps).map(s=>{
@@ -1217,7 +1250,7 @@ A.stDel=d=>{
 };
 /* ---------- 운동 고르기 (검색 · 여러 개 선택) ---------- */
 const PK_CATS=['전체','유산소','하체','코어','상체','스트레칭'];
-const PK_ALIAS={treadmill_run:'달리기 조깅 러닝 런닝 뛰기 트레드밀 야외',treadmill_walk:'걷기 워킹 산책 트레드밀 야외',treadmill_fastwalk:'빠르게 파워워킹 워킹 걷기 트레드밀 야외',incline_walk:'오르막 언덕 경사 걷기 트레드밀',easy_walk:'산책 걷기 워킹 천천히 야외'};
+const PK_ALIAS={treadmill_run:'달리기 조깅 러닝 런닝 뛰기 트레드밀 야외',treadmill_walk:'걷기 워킹 산책 트레드밀 야외',treadmill_fastwalk:'빠르게 파워워킹 워킹 걷기 트레드밀 야외',incline_walk:'오르막 언덕 경사 걷기 트레드밀',easy_walk:'산책 걷기 워킹 천천히 야외',bike:'자전거 사이클 싸이클 바이크 스피닝 라이딩 실내자전거 야외',jump_rope:'줄넘기 줄 로프 점프 뛰기',stair_climber:'천국의계단 천국의 계단 스텝밀 스텝퍼 계단 계단오르기 스테어'};
 const pkHay=ex=>(ex.name+' '+ex.cat+' '+ex.targets.join(' ')+' '+(PK_ALIAS[ex.id]||'')).toLowerCase();
 const PK_SYN=[[/^(엉덩이|힙|둔근|힙업)$/,['둔근']],[/^(복부|뱃살|배|복근|코어|윗몸)$/,['복근','코어']],[/^허벅지$/,['대퇴사두','햄스트링','내전근']],[/^(다리|하반신)$/,['하체','대퇴사두','둔근','햄스트링','종아리']],[/^상체$/,['가슴','어깨','팔','등']],[/^(팔뚝|이두|삼두)$/,['팔']],[/^(날개뼈|거북목)$/,['등','어깨']],[/^흉근$/,['가슴']],[/^(유연성|이완|스트레칭)$/,['__stretch']]];
 const pkTags=(ex,tags)=>tags.some(g=>g==='__stretch'?ex.cat==='스트레칭':ex.targets.includes(g));
@@ -1237,7 +1270,7 @@ function pkRowHtml(ex){
  const P=UI.pk,i=P.sel.indexOf(ex.id),on=i>=0,k=ex.cat==='스트레칭'?'stretch':ex.cat==='유산소'?'walk':'strength';
  const hit=ex.loadOn.filter(a=>S.painAreas[a]);
  const open=P.open===ex.id;
- return '<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="'+ex.id+'" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(ex,1)+'</div><div class="sp" style="min-width:0"><div class="tt">'+esc(ex.name)+'</div><div class="dt">'+esc(ex.cat)+' · '+esc(ex.targets.filter(x=>x!==ex.cat).slice(0,3).join('·'))+'</div><div class="dt">권장 '+esc(recText(ex))+(ex.cat==='유산소'?' · 트레드밀·야외 모두 OK':'')+'</div>'+(hit.length?'<div class="dt" style="color:var(--bad);font-weight:800">⚠ '+esc(hit.join('·'))+' 부담</div>':'')+'</div><button class="mini-btn" data-act="pkInfo" data-id="'+ex.id+'" aria-label="운동법 보기">'+(open?'▲':'ⓘ')+'</button><div class="pk-chk">'+(on?(i+1):'+')+'</div></div>'+
+ return '<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="'+ex.id+'" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(ex,1)+'</div><div class="sp" style="min-width:0"><div class="tt">'+esc(ex.name)+'</div><div class="dt">'+esc(ex.cat)+' · '+esc(ex.targets.filter(x=>x!==ex.cat).slice(0,3).join('·'))+'</div><div class="dt">권장 '+esc(recText(ex))+(ex.cat==='유산소'&&!ACT[ex.id]?' · 트레드밀·야외 모두 OK':'')+'</div>'+(hit.length?'<div class="dt" style="color:var(--bad);font-weight:800">⚠ '+esc(hit.join('·'))+' 부담</div>':'')+'</div><button class="mini-btn" data-act="pkInfo" data-id="'+ex.id+'" aria-label="운동법 보기">'+(open?'▲':'ⓘ')+'</button><div class="pk-chk">'+(on?(i+1):'+')+'</div></div>'+
   (open?'<div class="pk-info">'+figSvg(ex)+'<div class="sub" style="text-align:center;margin:4px 0">▶ 이렇게 움직여요</div><ol>'+ex.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><div class="sub" style="margin-top:6px">쉬운 버전: '+esc(ex.easier)+'</div></div>':'');
 }
 function pkListHtml(){
@@ -1296,7 +1329,7 @@ A.stAdd=()=>{openPicker('add')};
 A.stEdit=d=>{
  const s=stepsRef().find(x=>x.id===d.id);if(!s)return;
  let f='<h3>'+esc(s.name)+' 수정</h3><label class="f">이름</label><input id="e-name" type="text" value="'+esc(s.name)+'">';
- if(s.type==='cardio')f+='<label class="f">시간 (분)</label><input id="e-dur" type="number" inputmode="decimal" step="0.5" value="'+s.durationSec/60+'"><div class="row"><div class="sp"><label class="f">속도 하한 (km/h)</label><input id="e-smin" type="number" inputmode="decimal" step="0.1" value="'+s.speedMin+'"></div><div class="sp"><label class="f">속도 상한</label><input id="e-smax" type="number" inputmode="decimal" step="0.1" value="'+s.speedMax+'"></div></div><label class="f">기본 속도 (범위 안에서 조절)</label><input id="e-sp" type="number" inputmode="decimal" step="0.1" value="'+s.speed+'"><label class="f">경사 (%)</label><input id="e-inc" type="number" inputmode="decimal" step="0.5" value="'+(s.incline||0)+'">';
+ if(s.type==='cardio')f+='<label class="f">시간 (분)</label><input id="e-dur" type="number" inputmode="decimal" step="0.5" value="'+s.durationSec/60+'"><div class="row"><div class="sp"><label class="f">'+(actOf(s)?'하한 ('+spU(s)+')':'속도 하한 (km/h)')+'</label><input id="e-smin" type="number" inputmode="decimal" step="0.1" value="'+s.speedMin+'"></div><div class="sp"><label class="f">속도 상한</label><input id="e-smax" type="number" inputmode="decimal" step="0.1" value="'+s.speedMax+'"></div></div><label class="f">기본 속도 (범위 안에서 조절)</label><input id="e-sp" type="number" inputmode="decimal" step="0.1" value="'+s.speed+'">'+(actOf(s)?'':'<label class="f">경사 (%)</label><input id="e-inc" type="number" inputmode="decimal" step="0.5" value="'+(s.incline||0)+'">')+'';
  else if(s.type==='rest')f+='<label class="f">시간 (초)</label><input id="e-dur" type="number" inputmode="numeric" value="'+s.durationSec+'">';
  else{const ex=EX[s.exerciseId];f+='<div class="row"><div class="sp"><label class="f">세트</label><input id="e-sets" type="number" inputmode="numeric" value="'+s.sets+'"></div>'+(ex.hold?'<div class="sp"><label class="f">유지 시간 (초)</label><input id="e-spr" type="number" inputmode="numeric" value="'+s.secPerRep+'"></div>':'<div class="sp"><label class="f">횟수</label><input id="e-reps" type="number" inputmode="numeric" value="'+s.reps+'"></div>')+'</div><div class="row"><div class="sp"><label class="f">세트 사이 휴식 (초, 비우면 기본)</label><input id="e-rest" type="number" inputmode="numeric" value="'+(s.restSec==null?'':s.restSec)+'" placeholder="기본 '+S.profile.restSecDefault+'"></div>'+(ex.hold?'':'<div class="sp"><label class="f">1회 소요 (초)</label><input id="e-spr" type="number" inputmode="decimal" step="0.5" value="'+s.secPerRep+'"></div>')+'</div><span class="chip '+(s.perSide?'on':'')+'" id="e-ps" data-act="togPs" style="margin-top:10px">좌우 각각</span>'}
  f+='<div class="row" style="margin-top:14px"><button class="btn sp" data-act="mclose">취소</button><button class="btn pri sp" data-act="stSave" data-id="'+s.id+'">저장</button></div>';
@@ -1309,7 +1342,7 @@ A.stSave=d=>{
  s.name=$('#e-name').value.trim()||s.name;
  if(s.type==='cardio'){
   s.durationSec=Math.max(30,Math.round(n('e-dur',s.durationSec/60)*60));
-  let a=r1(clamp(n('e-smin',s.speedMin),1,20)),b=r1(clamp(n('e-smax',s.speedMax),1,20));if(a>b)[a,b]=[b,a];
+  const A0=actOf(s),LO=A0?A0.lo:1,HI=A0?A0.hi:20;let a=r1(clamp(n('e-smin',s.speedMin),LO,HI)),b=r1(clamp(n('e-smax',s.speedMax),LO,HI));if(a>b)[a,b]=[b,a];
   s.speedMin=a;s.speedMax=b;s.speed=r1(clamp(n('e-sp',s.speed),a,b));s.incline=clamp(n('e-inc',0),0,15);
  }else if(s.type==='rest')s.durationSec=Math.max(10,Math.round(n('e-dur',s.durationSec)));
  else{
@@ -1670,7 +1703,7 @@ function introSpeak(i){
  if(n.type==='rest')return '잠시 전환합니다. 이동하고 물 한 모금 드세요';
  if(n.type==='cardio'){
   let prev=null;for(let j=i-1;j>=0;j--){if(RUN.plan[j].type==='cardio'){prev=RUN.plan[j];break}if(RUN.plan[j].type!=='rest')break}
-  const sp=n.speed.toFixed(1),inc=n.incline?' 경사 '+n.incline+'퍼센트로 맞추세요.':'';
+  const sp=spV(n),inc=n.incline?' 경사 '+n.incline+'퍼센트로 맞추세요.':'';
   if(!prev)return n.name+' 시작. 속도를 '+sp+'로 맞추세요.'+inc;
   if(n.speed>prev.speed+0.04)return '속도를 '+sp+'로 올리세요. '+n.name+' '+fmtMin(n.durationSec)+'.'+inc;
   if(n.speed<prev.speed-0.04)return '속도를 '+sp+'로 내리세요. '+n.name+' '+fmtMin(n.durationSec)+'.'+inc;
@@ -1683,10 +1716,10 @@ function descNext(n,i){
  if(n.type==='rest')return {text:'다음: 전환 · 이동하고 물 마시기 ('+fmtMin(n.durationSec)+')',speak:'잠시 후 전환 시간입니다'};
  if(n.type==='cardio'){
   let prev=null;for(let j=i-1;j>=0;j--){if(RUN.plan[j].type==='cardio'){prev=RUN.plan[j];break}if(RUN.plan[j].type!=='rest')break}
-  const sp=n.speed.toFixed(1);let how='';
-  if(prev&&n.speed>prev.speed+0.04)how=n.name+' '+sp+'로 올리기';else if(prev&&n.speed<prev.speed-0.04)how=n.name+' '+sp+'로 낮추기';else how=n.name+' '+sp+' km/h';
-  const rng=n.speedMin!==n.speedMax?' ('+n.speedMin.toFixed(1)+'~'+n.speedMax.toFixed(1)+')':'';
-  return {text:'다음: '+how+rng+' · '+fmtMin(n.durationSec)+(n.incline?' · 경사 '+n.incline+'%':''),speak:prev&&n.speed>prev.speed+0.04?'10초 후 속도를 '+sp+'로 올리세요':prev&&n.speed<prev.speed-0.04?'10초 후 속도를 '+sp+'로 내리세요':'10초 후 '+n.name+' '+sp};
+  const sp=spN(n);let how='';
+  if(prev&&n.speed>prev.speed+0.04)how=n.name+' '+sp+'로 올리기';else if(prev&&n.speed<prev.speed-0.04)how=n.name+' '+sp+'로 낮추기';else how=n.name+' '+sp+' '+spU(n);
+  const rng=n.speedMin!==n.speedMax?' ('+spR(n,n.speedMin)+'~'+spR(n,n.speedMax)+')':'';
+  return {text:'다음: '+how+rng+' · '+fmtMin(n.durationSec)+(n.incline?' · 경사 '+n.incline+'%':''),speak:prev&&n.speed>prev.speed+0.04?'10초 후 속도를 '+spV(n)+'로 올리세요':prev&&n.speed<prev.speed-0.04?'10초 후 속도를 '+spV(n)+'로 내리세요':'10초 후 '+n.name+' '+spV(n)};
  }
  const ex=EX[n.exerciseId];
  return {text:'다음: '+n.name+' '+n.sets+'세트 × '+(ex.hold?n.secPerRep+'초':n.reps+'회'),speak:'10초 후 '+n.name+' 시작'};
@@ -1714,7 +1747,7 @@ function initItem(i,at){
 const phEnd=()=>RUN.ph.dur!=null?RUN.phStart+RUN.ph.dur:null;
 function account(dt){
  if(dt<=0)return;const it=cur(),r=RUN.recs[RUN.idx],w=S.profile.weightKg,sec=dt/1000;r.sec+=sec;
- if(it.type==='cardio'){r.kcal+=acsm(it.speed,it.incline,w)*sec/60;r.dist+=it.speed*sec/3600}
+ if(it.type==='cardio'){const a=actOf(it);r.kcal+=a?metKcal(a.met(it),w,sec):acsm(it.speed,it.incline,w)*sec/60;r.dist+=(!a||a.dist)?it.speed*sec/3600:0}
  else if(it.type==='rest')r.kcal+=metKcal(1.3,w,sec);
  else r.kcal+=metKcal(RUN.ph.t==='rest'?1.3:EX[it.exerciseId].met,w,sec);
 }
@@ -1786,7 +1819,7 @@ function renderRun(){
  const real=RUN.plan.filter(s=>s.type!=='rest'),no=RUN.plan.slice(0,RUN.idx+1).filter(s=>s.type!=='rest').length;
  let main='';
  if(p.t==='cardio'){
-  main='<div class="rk" style="color:'+col+'">'+esc(it.name)+(it.speedMin!==it.speedMax?' · 권장 '+it.speedMin.toFixed(1)+'~'+it.speedMax.toFixed(1):'')+'</div><div class="rbig" style="color:'+col+'"><span id="r-spv">'+it.speed.toFixed(1)+'</span><small>km/h</small></div>'+ringHtml(col)+'<div class="rsub sub">경사 '+(it.incline||0)+'% · 이 구간 남은 시간</div>';
+  main='<div class="rk" style="color:'+col+'">'+esc(it.name)+(it.speedMin!==it.speedMax?' · 권장 '+spR(it,it.speedMin)+'~'+spR(it,it.speedMax):'')+'</div><div class="rbig" style="color:'+col+'"><span id="r-spv">'+spN(it)+'</span><small>'+spU(it)+'</small></div>'+ringHtml(col)+'<div class="rsub sub">'+(actOf(it)?'':'경사 '+(it.incline||0)+'% · ')+'이 구간 남은 시간</div>';
  }else if(p.t==='trans'){
   main='<div class="rk" style="color:var(--rest)">전환 시간</div><div class="rtitle">이동하고 물 한 모금</div>'+ringHtml('var(--rest)');
  }else if(p.t==='work'){
@@ -1799,7 +1832,7 @@ function renderRun(){
  const paused=RUN.pausedAt!=null;
  const r3='<div class="r3"><button class="btn big" data-act="prevStep" aria-label="이전 단계">⏮ 이전</button><button class="btn big pri" data-act="togglePause">'+(paused?'▶ 재개':'⏸ 일시정지')+'</button><button class="btn big" data-act="nextStep" aria-label="다음 단계(건너뛰기)">다음 ⏭</button></div>';
  let ctl='';
- if(p.t==='cardio')ctl='<div class="r2"><button class="btn big" data-act="spd" data-d="-0.1">− 속도</button><button class="btn big" data-act="spd" data-d="0.1">+ 속도</button></div>';
+ if(p.t==='cardio'){const ac=actOf(it),sd=ac?ac.step:0.1,sl=ac&&ac.unit==='단계'?'단계':'속도';ctl='<div class="r2"><button class="btn big" data-act="spd" data-d="-'+sd+'">− '+sl+'</button><button class="btn big" data-act="spd" data-d="'+sd+'">+ '+sl+'</button></div>'}
  else if(p.t==='work')ctl='<button class="btn ok big" style="min-height:76px;font-size:24px" data-act="setDone">세트 완료</button>';
  else if(p.t==='rest')ctl='<button class="btn pri big" data-act="skipRest">휴식 건너뛰기</button>';
  ctl+=r3+'<button class="btn sm ghost" data-act="endRun">운동 종료</button>';
@@ -1816,7 +1849,7 @@ function updateRun(){
  const a=$('#r-el');if(a)a.textContent=fmtClock(now);
  const b=$('#r-rem');if(b)b.textContent=fmtClock(rm*1000);
  const pb=$('#r-pb');if(pb)pb.style.width=Math.min(100,el/Math.max(1,el+rm)*100)+'%';
- const sp=$('#r-spv');if(sp&&cur().type==='cardio')sp.textContent=cur().speed.toFixed(1);
+ const sp=$('#r-spv');if(sp&&cur().type==='cardio')sp.textContent=spN(cur());
  const w=$('#r-wk');if(w)w.textContent=RUN.wakeOk===false?'이 브라우저는 화면 꺼짐 방지를 지원하지 않아요. 자동 잠금을 꺼 주세요.':'';
 }
 A.setDone=()=>{if(!RUN||RUN.ph.t!=='work')return;tick();if(!RUN)return;const c=advance(RUN.last);if(RUN){if(c)cue(c);renderRun();persistRun(true)}};
@@ -1833,7 +1866,7 @@ A.togglePause=()=>{
  else{RUN.pausedMs+=Date.now()-RUN.pausedAt;RUN.pausedAt=null;RUN.last=actMs();audioInit();getWake()}
  renderRun();persistRun(true);
 };
-A.spd=d=>{if(!RUN||cur().type!=='cardio')return;tick();const it=cur();it.speed=r1(clamp(it.speed+(+d.d),1,20));updateRun()};
+A.spd=d=>{if(!RUN||cur().type!=='cardio')return;tick();const it=cur();const ac=actOf(it);it.speed=r1(clamp(it.speed+(+d.d),ac?ac.lo:1,ac?ac.hi:20));updateRun()};
 A.endRun=()=>confirmBox('운동을 여기서 끝낼까요? 지금까지 한 기록은 저장할 수 있어요.','종료하고 결과 보기',()=>{if(RUN)finishRun(false)},true);
 function finishRun(natural){
  if(!RUN)return;
