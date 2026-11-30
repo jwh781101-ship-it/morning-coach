@@ -94,7 +94,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
 .modal{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:999px;z-index:99;font-weight:700;max-width:90%;text-align:center}
 .fig,.fig2{width:100%;color:var(--ink);display:block}
-.fig2{background:var(--card2);border-radius:12px}
+.fig2{background:var(--card2);border-radius:12px;max-width:320px;margin:0 auto}
 .icon{width:56px;height:48px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:12px;color:var(--sub);padding:4px 0}
@@ -181,7 +181,8 @@ function save(){try{lsSet(JSON.stringify(S))}catch(e){storageOK=false}}
    1. 운동 그림 (인라인 SVG, 옆모습 막대 인간)
    포인트 22개 숫자: 머리,목,골반,팔A(팔꿈치,손),팔B,다리A(무릎,발목),다리B
    ===================================================================== */
-const BELT='<rect x="6" y="91" width="108" height="5" rx="2.5" fill="var(--line)"/>';
+const BELT='<rect x="6" y="91" width="108" height="5" rx="2.5" fill="var(--line)"/><line x1="10" y1="93.5" x2="110" y2="93.5" stroke="var(--card)" stroke-width="2" stroke-dasharray="6 10" stroke-dashoffset="{{OFF}}"/>';
+let BOFF=0;
 const PZ=(a,o)=>Object.assign({a},o||{});
 const POSES={
  stand:PZ([60,16,60,27,60,55,57,41,58,53,63,41,62,53,60,74,61,91,60,74,59,91]),
@@ -249,6 +250,15 @@ const POSES={
  bendEnd:PZ([74,20,66,29,56,56,66,15,70,3,68,16,72,4,56,75,56,91,56,75,54,91]),
  shEnd:PZ([60,16,60,27,60,55,70,40,54,38,56,46,66,40,60,74,61,91,60,74,59,91])
 };
+const mirP=p=>{const a=p.a.slice();for(let i=0;i<4;i++){let v=a[6+i];a[6+i]=a[10+i];a[10+i]=v;v=a[14+i];a[14+i]=a[18+i];a[18+i]=v}return Object.assign({},p,{a})};
+POSES.runM1=PZ([66,18,64,29,56,56,62,44,70,40,56,44,62,36,62,72,58,91,66,66,50,72],{x:BELT,nf:1});
+POSES.runM2=mirP(POSES.runM1);
+POSES.walkM1=PZ([60,16,60,27,58,55,60,42,61,52,59,42,58,52,60,72,60,91,63,70,57,86],{x:BELT});
+POSES.walkM2=mirP(POSES.walkM1);
+POSES.inclM1=Object.assign({},POSES.walkM1,{r:-9});
+POSES.inclM2=Object.assign({},POSES.walkM2,{r:-9});
+POSES.kneeUpM=mirP(POSES.kneeUp);
+POSES.armsBack=PZ([60,16,60,27,60,55,48,28,34,28,47,29,33,29,60,74,61,91,60,74,59,91]);
 function drawPose(p){
  const a=p.a,pt=i=>[a[i*2],a[i*2+1]];
  const [H,N,Pv,EA,HA,EB,HB,KA,FA,KB,FB]=[0,1,2,3,4,5,6,7,8,9,10].map(pt);
@@ -264,13 +274,57 @@ function drawPose(p){
 function panel(p,ox){
  return `<g transform="translate(${ox},0)">`+(p.w?`<line x1="${p.w}" y1="-4" x2="${p.w}" y2="92" stroke="var(--line)" stroke-width="5"/>`:'')+
  `<line x1="4" y1="92" x2="116" y2="92" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>`+
- `<g${p.r?` transform="rotate(${p.r} 60 92)"`:''}>${p.x||''}${drawPose(p)}</g></g>`;
+ `<g${p.r?` transform="rotate(${p.r} 60 92)"`:''}>${(p.x||'').replace('{{OFF}}',BOFF)}${drawPose(p)}</g></g>`;
 }
-function figSvg(ex,idx){
+function figSvgStatic(ex,idx){
  const [a,b]=ex.pose.map(k=>POSES[k]);
  if(idx!=null) return `<svg viewBox="0 -4 120 100" class="fig" aria-hidden="true">${panel(idx?b:a,0)}</svg>`;
  return `<svg viewBox="0 -4 250 100" class="fig2" role="img" aria-label="${esc(ex.name)} 동작 그림 (시작에서 끝)">${panel(a,0)}<path d="M121 46h8m-4-5 5 5-5 5" stroke="var(--sub)" stroke-width="2.5" fill="none" stroke-linecap="round"/>${panel(b,130)}</svg>`;
 }
+
+/* 움직이는 동작 그림: 시작~끝 자세 사이를 계속 오가며 보여 줌 (러닝·걷기는 걸음 4단계 + 벨트 이동) */
+const REDUCE=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ANIM={
+ treadmill_walk:{k:['walkA','walkM1','walkB','walkM2'],T:1.1,m:'cyc',lin:1,bv:34},
+ treadmill_fastwalk:{k:['walkA','walkM1','walkB','walkM2'],T:.85,m:'cyc',lin:1,bv:48},
+ easy_walk:{k:['walkA','walkM1','walkB','walkM2'],T:1.2,m:'cyc',lin:1,bv:28},
+ incline_walk:{k:['inclA','inclM1','inclB','inclM2'],T:1.1,m:'cyc',lin:1,bv:34},
+ treadmill_run:{k:['runA','runM1','runB','runM2'],T:.62,m:'cyc',lin:1,bv:90},
+ knee_up:{k:['stand','kneeUp','stand','kneeUpM'],T:2,m:'cyc'},
+ mountain_climber:{k:['climbA','climbB'],T:1,m:'cyc'},
+ arm_circle:{k:['armsFwd','armsUp','armsBack','stand'],T:3,m:'cyc',lin:1}
+};
+function animOf(ex){
+ if(ANIM[ex.id])return ANIM[ex.id];
+ const hold=ex.spr>=20;
+ return {k:ex.pose,T:hold?6:Math.min(4.2,Math.max(2.4,ex.spr)),m:hold?'hold':'pp'};
+}
+const smo=x=>x*x*(3-2*x);
+function lerpPose(A,B,f){
+ const L=(x,y)=>x+(y-x)*f;
+ return {a:A.a.map((v,i)=>L(v,B.a[i])),x:A.x,w:A.w,nf:f<.5?A.nf:B.nf,b:L(A.b||0,B.b||0),r:L(A.r||0,B.r||0)};
+}
+function poseAt(an,now){
+ const ks=an.k.map(k=>POSES[k]),ph=((now/1000)/an.T)%1;
+ if(an.m==='cyc'){const n=ks.length,x=ph*n,i=Math.floor(x),f=x-i;return lerpPose(ks[i%n],ks[(i+1)%n],an.lin?f:smo(f))}
+ let f;
+ if(an.m==='hold')f=ph<.3?smo(ph/.3):ph<.7?1:ph<.95?1-smo((ph-.7)/.25):0;
+ else f=ph<.42?smo(ph/.42):ph<.52?1:ph<.94?1-smo((ph-.52)/.42):0;
+ return lerpPose(ks[0],ks[1],f);
+}
+function frameInner(ex,now){
+ const an=animOf(ex);BOFF=an.bv?((now/1000)*an.bv)%16:0;
+ const h=panel(poseAt(an,now),0);BOFF=0;return h;
+}
+function figSvg(ex,idx){
+ if(REDUCE)return figSvgStatic(ex,idx);
+ return '<svg viewBox="0 -4 120 100" class="'+(idx!=null?'fig':'fig2')+' anim" data-ex="'+ex.id+'" role="img" aria-label="'+esc(ex.name)+' 동작 애니메이션">'+frameInner(ex,performance.now())+'</svg>';
+}
+function animTick(now){
+ document.querySelectorAll('svg.anim').forEach(s=>{const ex=EX[s.dataset.ex];if(ex)s.innerHTML=frameInner(ex,now)});
+ requestAnimationFrame(animTick);
+}
+if(typeof requestAnimationFrame==='function')requestAnimationFrame(animTick);
 
 /* =====================================================================
    2. 내장 운동 라이브러리 (43개)
@@ -1010,7 +1064,7 @@ A.exDetail=d=>{
  const ex=EX[d.id],hit=ex.loadOn.filter(a=>S.painAreas[a]);
  openModal('<div class="row"><h3 class="sp">'+esc(ex.name)+'</h3><button class="btn sm" data-act="mclose">닫기</button></div>'+
  (hit.length?'<div class="alert bad" style="margin-top:8px">등록한 '+hit.join('·')+' 부위에 부담이 될 수 있어요. 주의하세요.</div>':'')+
- '<div style="margin:10px 0">'+figSvg(ex)+'<div class="row sub" style="justify-content:space-around"><span>시작 자세</span><span>끝 자세</span></div></div>'+
+ '<div style="margin:10px 0">'+figSvg(ex)+'<div class="sub" style="text-align:center">▶ 이렇게 움직여요 (계속 반복해서 보여줘요)</div></div>'+
  '<div class="card"><h4>방법</h4><ol style="margin:6px 0 0;padding-left:20px">'+ex.steps.map(s=>'<li style="margin-bottom:4px">'+esc(s)+'</li>').join('')+'</ol></div>'+
  '<div class="card"><h4>호흡</h4><div>'+esc(ex.breathing)+'</div></div>'+
  '<div class="card"><h4>자주 하는 실수</h4><ul style="margin:6px 0 0;padding-left:20px">'+ex.mistakes.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div>'+
