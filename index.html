@@ -7,8 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="아침코치">
-<title>아침 운동 코치</title>
+<meta name="apple-mobile-web-app-title" content="운동코치">
+<meta name="application-name" content="운동 코치">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>운동 코치</title>
 <style>
 :root{--bg:#0f1420;--card:#1a2233;--card2:#232d45;--ink:#eef2fa;--sub:#9aa7bf;--line:#2f3a56;--acc:#4f8cff;--walk:#7ed957;--run:#ff9f1c;--hirun:#ff4d4f;--str:#3b82f6;--rest:#8b93a1;--stretch:#2dd4bf;--cx:#c084fc;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--r:16px}
 [data-theme=light]{--bg:#f1f4fa;--card:#ffffff;--card2:#eaeef7;--ink:#141a29;--sub:#58647d;--line:#d5dcec}
@@ -876,7 +881,7 @@ function sumHtml(steps){
    7. 첫 실행: 프로필
    ===================================================================== */
 function viewOnboard(){
- return '<div class="card" style="margin-top:20px"><h2>아침 운동 코치</h2><p class="sub">나만의 운동 루틴을 짜고, 음성·소리 안내에 맞춰 따라 하는 앱이에요. 입력한 정보는 이 기기에만 저장돼요.</p>'+
+ return '<div class="card" style="margin-top:20px"><div class="row" style="gap:12px;margin-bottom:6px"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:14px;flex:none"><div><h2 style="margin:0">운동 코치</h2><div class="sub">루틴 설계 · 음성 안내 · 기록</div></div></div><p class="sub">나만의 운동 루틴을 짜고, 음성·소리 안내에 맞춰 따라 하는 앱이에요. 입력한 정보는 이 기기에만 저장돼요.</p>'+
  '<div class="tipc sub" style="margin:10px 0"><b>이렇게 써요</b><ol><li>아래 정보를 입력하고 시작 루틴을 고르세요 (나중에 전부 바꿀 수 있어요)</li><li>[루틴] 탭에서 요일별 운동을 짜거나, 홈의 [오늘 코스 만들기]로 AI 추천·직접 짜기</li><li>[시작]을 누르면 안내에 맞춰 운동해요</li></ol></div>'+
  '<label class="f" for="ob-w">체중 (kg) * <span class="sub">칼로리 계산에만 써요</span></label><input id="ob-w" type="number" inputmode="decimal" placeholder="예: 70" min="30" max="250">'+
  '<label class="f" for="ob-h">키 (cm)</label><input id="ob-h" type="number" inputmode="numeric" placeholder="예: 172">'+
@@ -1980,17 +1985,7 @@ document.addEventListener('input',e=>{
  if(t.dataset.inp==='avail'){UI.cond.avail=+t.value;const v=$('#availv');if(v)v.textContent=t.value}
  else if(t.dataset.inp==='memo')UI.cond.memo=t.value;
 });
-function setupPWA(){
- try{
-  const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');
-  g.fillStyle='#0f1420';g.fillRect(0,0,192,192);g.fillStyle='#ff9f1c';g.beginPath();g.arc(96,96,70,0,Math.PI*2);g.fill();
-  g.fillStyle='#0f1420';g.font='bold 84px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('코',96,102);
-  const url=c.toDataURL('image/png');
-  const l=document.createElement('link');l.rel='apple-touch-icon';l.href=url;document.head.appendChild(l);
-  const man={name:'아침 운동 코치',short_name:'아침코치',start_url:location.href.split('#')[0],display:'standalone',background_color:'#0f1420',theme_color:'#0f1420',icons:[{src:url,sizes:'192x192',type:'image/png'}]};
-  const m=document.createElement('link');m.rel='manifest';m.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.appendChild(m);
- }catch(e){}
-}
+function setupPWA(){/* 아이콘·manifest는 head의 정적 파일(icon-*.png, manifest.webmanifest)을 사용 */}
 function boot(){
  loadState();
  if(S.pendingDone)UI.view='done';
