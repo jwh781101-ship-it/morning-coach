@@ -140,6 +140,27 @@ details summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .paused{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:36px;font-weight:900;background:#000a;color:#fff;padding:14px;z-index:5}
 @media (min-height:760px){.rmain{gap:10px}}
 .sidehint{font-size:clamp(18px,5.5vw,26px);font-weight:800;color:var(--warn)}
+.modal.tall{height:92vh;height:92dvh;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.modal.tall .chip{min-height:38px;padding:4px 8px;font-size:13px}
+.modal.tall .chips{gap:6px}
+.toast{width:max-content}
+.pk-list{flex:1;min-height:0;overflow:auto;margin:8px -4px 0;padding:0 4px;-webkit-overflow-scrolling:touch}
+.pk-row{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-left-width:6px;border-radius:14px;padding:8px 10px;margin-bottom:8px;cursor:pointer}
+.pk-row.on{border-color:var(--acc);background:rgba(79,140,255,.14)}
+.pk-row .ic{width:56px;height:48px;flex:none;color:var(--ink)}
+.pk-row .tt{font-weight:800;font-size:16px}
+.pk-row .dt{font-size:12px;color:var(--sub)}
+.pk-chk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;flex:none;color:var(--sub)}
+.pk-row.on .pk-chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.pk-info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-size:14px}
+.pk-info ol{margin:8px 0 0;padding-left:20px}
+.pk-bar{flex:none;padding-top:10px}
+.rcard .drag{width:26px;font-size:24px}
+.rcard .ud{display:flex;flex-direction:column;gap:2px}
+.rcard .ud .mini-btn{min-height:30px;min-width:40px;padding:0;font-size:12px}
+.mode{display:block;cursor:pointer}
+.tipc ol{margin:6px 0 0;padding-left:20px}
+.tipc li{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -320,8 +341,12 @@ function figSvg(ex,idx){
  if(REDUCE)return figSvgStatic(ex,idx);
  return '<svg viewBox="0 -4 120 100" class="'+(idx!=null?'fig':'fig2')+' anim" data-ex="'+ex.id+'" role="img" aria-label="'+esc(ex.name)+' 동작 애니메이션">'+frameInner(ex,performance.now())+'</svg>';
 }
+let animLast=0;
 function animTick(now){
- document.querySelectorAll('svg.anim').forEach(s=>{const ex=EX[s.dataset.ex];if(ex)s.innerHTML=frameInner(ex,now)});
+ if(now-animLast>=33){
+  animLast=now;const vh=window.innerHeight||800;
+  document.querySelectorAll('svg.anim').forEach(s=>{const ex=EX[s.dataset.ex];if(!ex)return;const r=s.getBoundingClientRect();if(r.bottom<-20||r.top>vh+20)return;s.innerHTML=frameInner(ex,now)});
+ }
  requestAnimationFrame(animTick);
 }
 if(typeof requestAnimationFrame==='function')requestAnimationFrame(animTick);
@@ -481,6 +506,23 @@ function defaultRoutines(){
    4. 상태
    ===================================================================== */
 let S=null;
+function emptyRoutines(){return [0,1,2,3,4,5,6].map(i=>({id:'r'+i,name:'비어 있음',dayOfWeek:i,isRestDay:false,optionalSteps:[],steps:[]}))}
+function beginnerRoutines(){
+ const walk=(d,a,b,n)=>mkStep(a<5.5?'treadmill_walk':'treadmill_fastwalk',{name:n,durationSec:d,speedMin:a,speedMax:b,speed:mid(a,b)});
+ const st=(id,sets,reps,o)=>mkStep(id,Object.assign({sets,reps},o||{}));
+ const sx=id=>mkStep(id,{sets:1,reps:1,secPerRep:20,restSec:0});
+ const mk=(dow,name,steps,rest,opt)=>({id:'r'+dow,name,dayOfWeek:dow,steps,isRestDay:!!rest,optionalSteps:opt||[]});
+ const off=(d,n)=>mk(d,n,[],true,[mkStep('easy_walk',{name:'편한 산책',durationSec:1200,speedMin:4.5,speedMax:5,speed:4.8})]);
+ return [
+  off(0,'일 · 휴식'),
+  mk(1,'월 · 걷기 + 하체',[walk(300,5,5.5,'워밍업 걷기'),walk(900,5.5,6,'빠른 걷기'),st('squat',2,10),st('calf_raise',2,15),sx('hamstring_stretch'),sx('quad_stretch'),sx('calf_stretch')]),
+  off(2,'화 · 휴식'),
+  mk(3,'수 · 걷기 + 상체·코어',[walk(300,5,5.5,'워밍업 걷기'),walk(900,5.5,6,'빠른 걷기'),st('knee_pushup',2,8),st('bird_dog',2,8),st('plank',2,1,{secPerRep:20}),sx('chest_stretch')]),
+  off(4,'목 · 휴식'),
+  mk(5,'금 · 걷기 + 전신',[walk(300,5,5.5,'워밍업 걷기'),walk(900,5.5,6,'빠른 걷기'),st('glute_bridge',2,10),st('wall_pushup',2,10),st('dead_bug',2,6),sx('hamstring_stretch'),sx('child_pose')]),
+  off(6,'토 · 휴식')
+ ];
+}
 function defaultState(){return {v:1,profile:null,routines:defaultRoutines(),logs:[],courses:[],today:null,painAreas:{},activeRun:null,pendingDone:null}}
 function fixState(){
  if(!S||typeof S!=='object')S=defaultState();
@@ -750,17 +792,20 @@ function sumHtml(steps){
    7. 첫 실행: 프로필
    ===================================================================== */
 function viewOnboard(){
- return '<div class="card" style="margin-top:20px"><h2>아침 운동 코치</h2><p class="sub">칼로리 계산을 위해 기본 정보를 입력해 주세요. 입력한 정보는 이 기기에만 저장됩니다.</p>'+
- '<label class="f" for="ob-w">체중 (kg) *</label><input id="ob-w" type="number" inputmode="decimal" placeholder="예: 70" min="30" max="250">'+
+ return '<div class="card" style="margin-top:20px"><h2>아침 운동 코치</h2><p class="sub">나만의 운동 루틴을 짜고, 음성·소리 안내에 맞춰 따라 하는 앱이에요. 입력한 정보는 이 기기에만 저장돼요.</p>'+
+ '<div class="tipc sub" style="margin:10px 0"><b>이렇게 써요</b><ol><li>아래 정보를 입력하고 시작 루틴을 고르세요 (나중에 전부 바꿀 수 있어요)</li><li>[루틴] 탭에서 요일별 운동을 짜거나, 홈의 [오늘 코스 만들기]로 AI 추천·직접 짜기</li><li>[시작]을 누르면 안내에 맞춰 운동해요</li></ol></div>'+
+ '<label class="f" for="ob-w">체중 (kg) * <span class="sub">칼로리 계산에만 써요</span></label><input id="ob-w" type="number" inputmode="decimal" placeholder="예: 70" min="30" max="250">'+
  '<label class="f" for="ob-h">키 (cm)</label><input id="ob-h" type="number" inputmode="numeric" placeholder="예: 172">'+
  '<label class="f" for="ob-a">나이</label><input id="ob-a" type="number" inputmode="numeric" placeholder="예: 40">'+
  '<label class="f" for="ob-s">성별</label><select id="ob-s"><option value="남">남</option><option value="여">여</option></select>'+
+ '<label class="f" for="ob-r">시작 루틴</label><select id="ob-r"><option value="beginner">초보 추천 · 주 3회 (월·수·금 걷기+기본 근력+스트레칭)</option><option value="default">기본 예시 · 주 6일 (러닝 포함, 중급)</option><option value="empty">빈 루틴 · 처음부터 직접 만들기</option></select>'+
  '<button class="btn pri big" style="width:100%;margin-top:18px" data-act="onboard">시작하기</button></div>';
 }
 A.onboard=()=>{
  const w=parseFloat($('#ob-w').value);
  if(!(w>=30&&w<=250)){toast('체중을 30~250kg 사이로 입력해 주세요');return}
  S.profile={weightKg:w,heightCm:parseFloat($('#ob-h').value)||170,age:parseInt($('#ob-a').value)||40,sex:$('#ob-s').value,restSecDefault:45,voiceOn:true,beepOn:true,vibrateOn:true,theme:'dark'};
+ const rs=($('#ob-r')||{}).value;S.routines=rs==='empty'?emptyRoutines():rs==='default'?defaultRoutines():beginnerRoutines();S.tipDone=false;
  save();render();
 };
 
@@ -775,30 +820,36 @@ function viewToday(){
  const nowDow=todayDow(),dow=UI.previewDow==null?nowDow:UI.previewDow,isT=dow===nowDow;
  const r=S.routines[dow];
  const steps=isT?todaySteps():r.steps;
- const rest=isT?(isRestToday()||!steps.length):(r.isRestDay&&!steps.length);
+ const rest=isT?(isRestToday()||(!steps.length&&r.isRestDay)):(r.isRestDay&&!steps.length);
  const wk=weekDates(),dd=wk.find(x=>x.dow===dow).date;
  const adj=isT&&todayDate()&&S.today.reasons&&S.today.reasons.length;const tk=isT&&todayDate()?(S.today.kind||'adjust'):null;const nm=isT&&todayDate()&&S.today.name?S.today.name:r.name;
  let h='<div class="hdr" style="flex-direction:column;align-items:flex-start;gap:6px"><div><div class="sub">'+(isT?'오늘':'미리보기')+'</div><h2>'+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 '+DAYFULL[dow]+'</h2></div><div><span class="badge '+(rest?'warn':'ok')+'">'+esc(nm)+'</span></div></div>';
  h+='<div class="week">'+wk.map(({date,dow:dw})=>{
   const rt=S.routines[dw],ds=ymd(date),done=doneOn(ds),sec=rt.isRestDay?0:planSec(rt.steps);
-  return '<div class="wd '+(dw===nowDow?'today ':'')+(dw===dow?'sel':'')+'" data-act="preview" data-d="'+dw+'" role="button" aria-label="'+DAYFULL[dw]+' 루틴 보기"><small>'+DAYS[dw]+'</small><b>'+date.getDate()+'</b><div class="ck">'+(done?'✓':'')+'</div><small>'+(rt.isRestDay?'휴식':Math.round(sec/60)+'분')+'</small></div>'}).join('')+'</div>';
- if(isT)h+='<div class="card" style="border-color:var(--acc)"><h3>AI 운동 코치</h3><div class="sub" style="margin:2px 0 10px">컨디션·아픈 곳·가능 시간·하고 싶은 운동을 알려주면 오늘 코스를 짜 드려요. 쉬는 날에도 쓸 수 있어요.</div><div class="row"><button class="btn pri sp" data-act="openCoach">오늘 코스 짜기</button><button class="btn sp" data-act="pickRoutine">루틴 선택</button></div></div>';
+  return '<div class="wd '+(dw===nowDow?'today ':'')+(dw===dow?'sel':'')+'" data-act="preview" data-d="'+dw+'" role="button" aria-label="'+DAYFULL[dw]+' 루틴 보기"><small>'+DAYS[dw]+'</small><b>'+date.getDate()+'</b><div class="ck">'+(done?'✓':'')+'</div><small>'+(rt.isRestDay?'휴식':rt.steps.length?Math.round(sec/60)+'분':'미정')+'</small></div>'}).join('')+'</div>';
+ if(isT&&!S.tipDone)h+='<div class="card tipc" style="border-color:var(--ok)"><h3>처음이세요? 이렇게 써요</h3><ol class="sub"><li><b>루틴</b> 탭: 요일마다 할 운동을 직접 짜요 (검색해서 고르기 / AI 추천)</li><li><b>오늘 코스 만들기</b>: 오늘만 쓸 코스를 AI 추천이나 직접 고르기로 만들어요</li><li><b>시작</b>: 음성·소리 안내에 맞춰 따라 하면 기록이 남아요</li></ol><div class="row" style="margin-top:10px"><button class="btn sm sp" data-act="goRoutine">루틴 탭 열기</button><button class="btn sm pri sp" data-act="tipDone">알겠어요</button></div></div>';
+ if(isT)h+='<div class="card" style="border-color:var(--acc)"><h3>오늘 운동 만들기</h3><div class="sub" style="margin:2px 0 10px">AI 코치가 추천해 주거나 내가 직접 골라서 오늘 코스를 만들어요. 쉬는 날에도 쓸 수 있어요.</div><div class="row"><button class="btn pri sp" data-act="openCoach">오늘 코스 만들기</button><button class="btn sp" data-act="pickRoutine">루틴 선택</button></div></div>';
  if(isT&&S.activeRun&&S.activeRun.meta&&S.activeRun.meta.date===T())h+='<div class="alert info">진행 중이던 운동이 있어요.<div class="row" style="margin-top:8px"><button class="btn pri sp" data-act="resumeRun">이어서 하기</button><button class="btn sp" data-act="dropRun">버리기</button></div></div>';
  if(!isT)h+='<div class="alert info">'+DAYFULL[dow]+' 루틴 미리보기입니다. <span class="sub" style="color:inherit">(오늘이 아니라서 시작할 수 없어요)</span></div>';
  const tl=logsOn(T()).filter(l=>!l.rest);
  if(isT&&tl.length)h+='<div class="alert" style="background:rgba(52,211,153,.14);border:1px solid var(--ok);color:var(--ok)">오늘 운동 완료 ✓ · '+Math.round(tl.reduce((a,l)=>a+l.actualSec,0)/60)+'분 · '+Math.round(tl.reduce((a,l)=>a+l.kcal,0))+' kcal</div>';
  if(rest){
-  h+='<div class="card"><h3>오늘은 휴식일입니다</h3><p class="sub">푹 쉬는 것도 운동입니다. 운동하고 싶다면 위의 "AI 운동 코치"에게 오늘 코스를 부탁하거나, 다른 루틴을 골라 보세요.</p>'+
+  h+='<div class="card"><h3>오늘은 휴식일입니다</h3><p class="sub">푹 쉬는 것도 운동입니다. 운동하고 싶다면 위의 "오늘 운동 만들기"에서 AI 추천이나 직접 짜기로 코스를 만들거나, 다른 루틴을 골라 보세요.</p>'+
   (r.optionalSteps&&r.optionalSteps.length?'<div class="dt sub">선택: '+r.optionalSteps.map(s=>esc(s.name)+' '+s.speedMin+'~'+s.speedMax+' km/h · 20~30분').join(', ')+'</div>':'')+'</div>';
+ }else if(!steps.length){
+  h+='<div class="card" style="border-color:var(--acc)"><h3>'+(isT?'오늘 루틴이 아직 비어 있어요':DAYFULL[dow]+' 루틴이 아직 비어 있어요')+'</h3><p class="sub">운동을 골라 채워 보세요. 요일마다 반복할 루틴은 [루틴] 탭에서 짤 수 있어요.</p><div class="row"><button class="btn sp" data-act="goRoutine" data-d="'+dow+'">'+DAYS[dow]+'요일 루틴 짜기</button></div></div>';
  }else{
-  h+='<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp">타임라인</h3>'+(adj?'<span class="badge warn">'+(tk==='coach'?'AI 코치 코스':tk==='pick'?'선택한 루틴':'조정됨')+'</span>':'')+'</div>'+tlHtml(steps)+'</div>';
+  h+='<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp">타임라인</h3>'+(adj?'<span class="badge warn">'+(tk==='coach'?'AI 코치 코스':tk==='manual'?'직접 만든 코스':tk==='pick'?'선택한 루틴':'조정됨')+'</span>':'')+'</div>'+tlHtml(steps)+'</div>';
   h+=sumHtml(steps);
-  h+='<h3 style="margin:6px 0 8px">단계</h3>'+cardsHtml(steps);
-  if(adj)h+='<details class="card"><summary>'+(tk==='coach'?'코치 설명':tk==='pick'?'선택 정보':'조정 사유')+' '+S.today.reasons.length+'개 보기</summary>'+S.today.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'<button class="btn sm" style="margin-top:8px" data-act="revertAdj">원래 요일 루틴으로 되돌리기</button></details>';
+  h+='<div class="row" style="margin:6px 0 8px"><h3 class="sp">단계</h3>'+(isT?'<button class="btn sm" data-act="editToday">운동 추가·삭제·순서</button>':'<button class="btn sm" data-act="goRoutine" data-d="'+dow+'">이 요일 루틴 편집</button>')+'</div>'+cardsHtml(steps);
+  if(adj)h+='<details class="card"><summary>'+(tk==='coach'?'코치 설명':tk==='manual'?'수정 내용':tk==='pick'?'선택 정보':'조정 사유')+' '+S.today.reasons.length+'개 보기</summary>'+S.today.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'<button class="btn sm" style="margin-top:8px" data-act="revertAdj">원래 요일 루틴으로 되돌리기</button></details>';
  }
  if(isT)h+='<div class="cta"><div class="in"><button class="btn big" data-act="openCond">오늘 컨디션 반영</button><button class="btn pri big" data-act="start">시작</button></div></div>';
  return h;
 }
+A.tipDone=()=>{S.tipDone=true;save();render()};
+A.tipAgain=()=>{S.tipDone=false;save();UI.tab='today';UI.view=null;toast('홈 맨 위에 사용 안내를 다시 띄웠어요');render()};
+A.goRoutine=d=>{UI.tab='routine';UI.view=null;UI.rDow=(d&&d.d!=null&&d.d!=='')?+d.d:null;render()};
 A.preview=d=>{const n=+d.d;UI.previewDow=n===todayDow()?null:n;render()};
 A.tab=d=>{UI.tab=d.t;UI.view=null;render()};
 A.revertAdj=()=>{S.today=null;save();UI.view=null;toast('원래 루틴으로 되돌렸어요');render()};
@@ -811,7 +862,7 @@ A.start=()=>{
   return;
  }
  const st=todaySteps();
- if(!st.length){toast('오늘 루틴에 단계가 없어요. 루틴 탭에서 추가해 주세요');return}
+ if(!st.length){toast('오늘 루틴이 비어 있어요. 코스를 먼저 만들어 보세요');A.openCoach();return}
  startRun(clone(st));
 };
 A.restPick=d=>{
@@ -1092,12 +1143,12 @@ function curR(){
 }
 function viewRoutine(){
  const key=rDow(),isC=isCourseKey(key),r=curR(),dow=isC?-1:key;
- let h='<div class="hdr"><h2>루틴 편집</h2></div><div class="week" style="margin-bottom:10px">'+ORDER.map(d=>'<div class="wd '+(d===dow?'sel':'')+(d===todayDow()?' today':'')+'" data-act="rDay" data-d="'+d+'"><small style="margin-top:8px">'+DAYS[d]+'</small><b>'+(S.routines[d].isRestDay?'쉼':'')+'</b></div>').join('')+'</div>';
- if(S.courses.length)h+='<div class="sub" style="margin:0 0 6px">내 코스 (AI 코치로 만든 루틴)</div><div class="chips" style="margin-bottom:10px">'+S.courses.map(c=>'<span class="chip '+(key==='c:'+c.id?'on':'')+'" data-act="rCourse" data-id="'+c.id+'">'+esc(c.name)+'</span>').join('')+'</div>';
+ let h='<div class="hdr"><h2>루틴 편집</h2></div><div class="sub" style="margin:-4px 0 10px">요일을 눌러 그날의 운동 구성을 편집해요. 비어 있거나 마음에 안 들면 [새로 짜기]를 써 보세요.</div><div class="week" style="margin-bottom:10px">'+ORDER.map(d=>'<div class="wd '+(d===dow?'sel':'')+(d===todayDow()?' today':'')+'" data-act="rDay" data-d="'+d+'"><small style="margin-top:8px">'+DAYS[d]+'</small><b>'+(S.routines[d].isRestDay?'쉼':S.routines[d].steps.length?'':'미정')+'</b></div>').join('')+'</div>';
+ h+='<div class="sub" style="margin:0 0 6px">내 코스 (저장해 두고 필요한 날 고르는 루틴)</div><div class="chips" style="margin-bottom:10px">'+S.courses.map(c=>'<span class="chip '+(key==='c:'+c.id?'on':'')+'" data-act="rCourse" data-id="'+c.id+'">'+esc(c.name)+'</span>').join('')+'<span class="chip" data-act="openCoach" data-day="">+ 새 코스 만들기</span></div>';
  h+='<div class="card"><label class="f" style="margin-top:0">'+(isC?'코스 이름':'루틴 이름')+'</label><input type="text" id="rn" value="'+esc(r.name)+'" data-chg="rName"><div class="row" style="margin-top:10px">'+(isC?'<span class="badge ok">내 코스</span>':'<span class="chip '+(r.isRestDay?'on':'')+'" data-act="rRest">휴식일로 지정</span>')+'<span class="sp"></span><b>'+(r.isRestDay&&!r.steps.length?'휴식':'총 '+Math.round(planSec(r.steps)/60)+'분')+'</b></div></div>';
  if(!isC&&dow===todayDow()&&todayDate())h+='<div class="alert info">오늘은 컨디션 조정/코치 코스/선택한 루틴이 적용돼 있어서, 여기서 고친 내용은 내일부터 반영돼요.<div style="margin-top:8px"><button class="btn sm" data-act="revertAdj">오늘 설정 해제하고 이 루틴 쓰기</button></div></div>';
- h+='<div id="rlist">'+(r.steps.length?r.steps.map((s,i)=>{const k=kindOf(s);return '<div class="rcard" data-id="'+s.id+'" style="border-left-color:var('+KC[k]+')"><div class="drag" aria-label="끌어서 순서 변경">≡</div><div class="sp" data-act="stEdit" data-id="'+s.id+'" style="cursor:pointer"><div style="font-weight:800">'+esc(s.name)+'</div><div class="sub">'+esc(stepDetail(s))+' · '+fmtMin(stepSec(s))+'</div></div><button class="mini-btn" data-act="stUp" data-id="'+s.id+'" aria-label="위로">▲</button><button class="mini-btn" data-act="stDn" data-id="'+s.id+'" aria-label="아래로">▼</button><button class="mini-btn" data-act="stDel" data-id="'+s.id+'" aria-label="삭제">✕</button></div>'}).join(''):'<div class="card sub">단계가 없어요'+(r.isRestDay?' (휴식일)':'')+'. 아래 버튼으로 추가하세요.</div>')+'</div>';
- h+='<div style="display:grid;gap:8px;margin-top:10px"><button class="btn pri big" data-act="stAdd">+ 단계 추가</button>'+
+ h+='<div class="sub" style="margin:2px 0 8px">운동을 눌러 세트·횟수 수정 · ▲▼ 또는 ≡ 끌기로 순서 변경 · ✕ 삭제 (삭제는 되돌릴 수 있어요)</div>'+rcardsHtml(r.steps,'단계가 없어요'+(r.isRestDay?' (휴식일)':'')+'. 아래 [+ 운동 추가]로 넣어 보세요.');
+ h+='<div style="display:grid;gap:8px;margin-top:10px"><button class="btn pri big" data-act="stAdd">+ 운동 추가 (검색해서 고르기)</button>'+(isC?'':'<button class="btn" data-act="openCoach" data-day="'+dow+'">'+DAYS[dow]+'요일 루틴 새로 짜기 (AI 추천 · 직접)</button>')+
   (isC?'<button class="btn big" data-act="rUse">오늘 이 코스로 선택</button><div class="row"><button class="btn sp" data-act="rDup">요일 루틴으로 복사</button><button class="btn bad sp" data-act="cDel">코스 삭제</button></div>'
       :'<div class="row"><button class="btn sp" data-act="rDup">다른 요일에 복제</button><button class="btn sp" data-act="rToCourse">내 코스로 저장</button></div><button class="btn" data-act="rReset">기본 루틴으로 되돌리기</button>')+'</div>';
  return h;
@@ -1108,20 +1159,108 @@ A.cDel=()=>{const c=curR();confirmBox('"'+c.name+'" 코스를 삭제할까요?',
 A.rToCourse=()=>{const r=curR();if(!r.steps.length){toast('단계가 없는 루틴은 코스로 저장할 수 없어요');return}S.courses.push({id:uid(),name:r.name,steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()})),created:T(),isRestDay:false,optionalSteps:[]});save();toast('내 코스에 저장했어요');render()};
 A.rDay=d=>{UI.rDow=+d.d;render()};
 A.rRest=()=>{const r=curR();r.isRestDay=!r.isRestDay;save();render()};
-A.stUp=d=>{const a=curR().steps,i=a.findIndex(s=>s.id===d.id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]];save();render()}};
-A.stDn=d=>{const a=curR().steps,i=a.findIndex(s=>s.id===d.id);if(i>=0&&i<a.length-1){[a[i+1],a[i]]=[a[i],a[i+1]];save();render()}};
-A.stDel=d=>{const r=curR();r.steps=r.steps.filter(s=>s.id!==d.id);save();render()};
-A.stAdd=()=>{
- const cats=['유산소','하체','코어','상체','스트레칭'];
- openModal('<h3>단계 추가</h3><label class="f">운동 선택</label><select id="add-ex">'+cats.map(c=>'<optgroup label="'+c+'">'+LIB.filter(e=>e.cat===c).map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</optgroup>').join('')+'<optgroup label="기타"><option value="__rest">휴식 / 대기</option></optgroup></select><div class="row" style="margin-top:14px"><button class="btn sp" data-act="mclose">취소</button><button class="btn pri sp" data-act="stAddGo">추가</button></div>');
+const edR=()=>UI.view==='coachRes'&&UI.coachRes?UI.coachRes:null;
+const edCtx=()=>edR()||curR();
+const stepsRef=()=>edCtx().steps;
+const touch=()=>{const r=edR();if(r)r.edited=true;else save()};
+function toastUndo(msg,fn){
+ const el=document.createElement('div');el.className='toast';el.style.cssText+=';display:flex;gap:12px;align-items:center;padding:8px 10px 8px 18px';
+ const sp=document.createElement('span');sp.textContent=msg;const b=document.createElement('button');b.textContent='되돌리기';
+ b.style.cssText='background:#4f8cff;color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;min-height:36px';
+ b.onclick=()=>{el.remove();fn()};el.appendChild(sp);el.appendChild(b);$('#toastbox').appendChild(el);setTimeout(()=>el.remove(),6000);
+}
+function rcardsHtml(steps,emptyMsg){
+ return '<div id="rlist">'+(steps.length?steps.map(s=>{
+  const k=kindOf(s),ex=s.exerciseId&&EX[s.exerciseId];
+  return '<div class="rcard" data-id="'+s.id+'" style="border-left-color:var('+KC[k]+')"><div class="drag" aria-label="끌어서 순서 변경">≡</div>'+(ex?'<div class="ic" style="width:44px;height:38px;flex:none;color:var(--ink)">'+figSvg(ex,1)+'</div>':'')+'<div class="sp" data-act="stEdit" data-id="'+s.id+'" style="cursor:pointer;min-width:0"><div style="font-weight:800">'+esc(s.name)+'</div><div class="sub">'+esc(stepDetail(s))+' · '+fmtMin(stepSec(s))+'</div></div><div class="ud"><button class="mini-btn" data-act="stUp" data-id="'+s.id+'" aria-label="위로">▲</button><button class="mini-btn" data-act="stDn" data-id="'+s.id+'" aria-label="아래로">▼</button></div><button class="mini-btn" data-act="stDel" data-id="'+s.id+'" aria-label="삭제">✕</button></div>';
+ }).join(''):'<div class="card sub">'+emptyMsg+'</div>')+'</div>';
+}
+A.stUp=d=>{const a=stepsRef(),i=a.findIndex(s=>s.id===d.id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]];touch();render()}};
+A.stDn=d=>{const a=stepsRef(),i=a.findIndex(s=>s.id===d.id);if(i>=0&&i<a.length-1){[a[i+1],a[i]]=[a[i],a[i+1]];touch();render()}};
+A.stDel=d=>{
+ const ctx=edCtx(),i=ctx.steps.findIndex(s=>s.id===d.id);if(i<0)return;
+ const s=ctx.steps.splice(i,1)[0];touch();render();
+ toastUndo('"'+s.name+'" 뺐어요',()=>{ctx.steps.splice(Math.min(i,ctx.steps.length),0,s);if(ctx===UI.coachRes)ctx.edited=true;else save();render()});
 };
-A.stAddGo=()=>{
- const v=$('#add-ex').value,r=curR();
- const s=v==='__rest'?{id:uid(),type:'rest',name:'휴식',durationSec:120}:mkStep(v);
- r.steps.push(s);if(r.isRestDay&&v!=='__rest')r.isRestDay=false;save();closeModal();render();A.stEdit({id:s.id});
+/* ---------- 운동 고르기 (검색 · 여러 개 선택) ---------- */
+const PK_CATS=['전체','유산소','하체','코어','상체','스트레칭'];
+const pkHay=ex=>(ex.name+' '+ex.cat+' '+ex.targets.join(' ')).toLowerCase();
+const PK_SYN=[[/^(엉덩이|힙|둔근|힙업)$/,['둔근']],[/^(복부|뱃살|배|복근|코어|윗몸)$/,['복근','코어']],[/^허벅지$/,['대퇴사두','햄스트링','내전근']],[/^(다리|하반신)$/,['하체','대퇴사두','둔근','햄스트링','종아리']],[/^상체$/,['가슴','어깨','팔','등']],[/^(팔뚝|이두|삼두)$/,['팔']],[/^(날개뼈|거북목)$/,['등','어깨']],[/^흉근$/,['가슴']],[/^(유연성|이완|스트레칭)$/,['__stretch']]];
+const pkTags=(ex,tags)=>tags.some(g=>g==='__stretch'?ex.cat==='스트레칭':ex.targets.includes(g));
+function pkTok(ex,tok){
+ if(pkHay(ex).includes(tok))return true;
+ return PK_SYN.some(([re,tags])=>re.test(tok)&&pkTags(ex,tags));
+}
+function pkFilter(){
+ const P=UI.pk,toks=(P.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const fb=toks.map(tok=>LIB.every(e=>!pkTok(e,tok)));
+ return LIB.filter(ex=>(P.cat==='전체'||ex.cat===P.cat)&&toks.every((tok,i)=>{
+  if(!fb[i])return pkTok(ex,tok);
+  return KW.some(([re,p])=>re.test(tok)&&(PART_MAP[p]||[]).some(g=>g==='__stretch'?ex.cat==='스트레칭':ex.targets.includes(g)));
+ }));
+}
+function pkRowHtml(ex){
+ const P=UI.pk,i=P.sel.indexOf(ex.id),on=i>=0,k=ex.cat==='스트레칭'?'stretch':ex.cat==='유산소'?'walk':'strength';
+ const hit=ex.loadOn.filter(a=>S.painAreas[a]);
+ const open=P.open===ex.id;
+ return '<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="'+ex.id+'" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(ex,1)+'</div><div class="sp" style="min-width:0"><div class="tt">'+esc(ex.name)+'</div><div class="dt">'+esc(ex.cat)+' · '+esc(ex.targets.filter(x=>x!==ex.cat).slice(0,3).join('·'))+'</div><div class="dt">권장 '+esc(recText(ex))+'</div>'+(hit.length?'<div class="dt" style="color:var(--bad);font-weight:800">⚠ '+esc(hit.join('·'))+' 부담</div>':'')+'</div><button class="mini-btn" data-act="pkInfo" data-id="'+ex.id+'" aria-label="운동법 보기">'+(open?'▲':'ⓘ')+'</button><div class="pk-chk">'+(on?(i+1):'+')+'</div></div>'+
+  (open?'<div class="pk-info">'+figSvg(ex)+'<div class="sub" style="text-align:center;margin:4px 0">▶ 이렇게 움직여요</div><ol>'+ex.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><div class="sub" style="margin-top:6px">쉬운 버전: '+esc(ex.easier)+'</div></div>':'');
+}
+function pkListHtml(){
+ const P=UI.pk,items=pkFilter();let h=items.map(pkRowHtml).join('');
+ const q=(P.q||'').trim();
+ if(P.cat==='전체'&&(!q||/휴식|대기|쉬/.test(q))){const on=P.sel.indexOf('__rest')>=0;h+='<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="__rest" style="border-left-color:var(--rest)"><div class="sp"><div class="tt">휴식 / 대기</div><div class="dt">운동 사이에 쉬는 시간 (기본 2분)</div></div><div class="pk-chk">'+(on?(P.sel.indexOf('__rest')+1):'+')+'</div></div>'}
+ return h||'<div class="card sub">찾는 운동이 없어요. 다른 단어(예: 엉덩이, 복근, 스트레칭)로 찾거나 위 분류를 눌러 보세요.</div>';
+}
+function pkSelText(){
+ const P=UI.pk,n=P.sel.length;
+ return n?'선택 '+n+'개: '+P.sel.map(id=>id==='__rest'?'휴식':EX[id].name).join(' → '):'아직 고른 운동이 없어요';
+}
+function pkRefresh(){
+ const P=UI.pk;if(!P)return;
+ const l=$('#pk-list');if(!l)return;const y=l.scrollTop;l.innerHTML=pkListHtml();l.scrollTop=y;
+ $('#pk-cats').innerHTML=PK_CATS.map(c=>'<span class="chip '+(P.cat===c?'on':'')+'" data-act="pkCat" data-c="'+c+'">'+c+'</span>').join('');
+ $('#pk-sel').textContent=pkSelText();
+ const b=$('#pk-done'),n=P.sel.length;b.disabled=!n;
+ b.textContent=!n?'운동을 골라 주세요':P.mode==='build'?n+'개로 코스 만들기':n+'개 추가하기';
+}
+function openPicker(mode){
+ UI.pk={mode,sel:[],q:'',cat:'전체',open:null,warm:false};
+ $('#modal').innerHTML='<div class="modalbg" id="mbg"><div class="modal tall"><div class="row"><h3 class="sp">'+(mode==='build'?'직접 코스 짜기':'운동 추가')+'</h3><button class="btn sm" data-act="pkClose">닫기</button></div>'+
+  '<div class="sub" style="margin:2px 0 8px">넣고 싶은 운동을 눌러 고르세요 (여러 개 가능, 고른 순서대로 들어가요). ⓘ를 누르면 움직이는 그림과 운동법이 나와요.</div>'+
+  '<input id="pk-q" type="text" autocomplete="off" enterkeyhint="search" placeholder="운동 이름·부위 검색 (예: 스쿼트, 엉덩이, 허리)" data-inp="pkq">'+
+  '<div class="chips" id="pk-cats" style="margin-top:8px"></div>'+
+  '<div class="pk-list" id="pk-list"></div>'+
+  '<div class="pk-bar"><div class="sub" id="pk-sel" style="margin-bottom:6px"></div>'+(mode==='build'?'<div class="chips" style="margin-bottom:8px"><span class="chip" id="pk-warm" data-act="pkWarm">워밍업 걷기 + 마무리 스트레칭 자동 추가</span></div>':'')+'<div class="row"><button class="btn sp" data-act="pkClear">선택 초기화</button><button class="btn pri sp" id="pk-done" data-act="pkDone" style="flex:2" disabled>운동을 골라 주세요</button></div></div></div></div>';
+ pkRefresh();
+}
+A.pkClose=()=>{UI.pk=null;closeModal()};
+A.pkCat=d=>{UI.pk.cat=d.c;pkRefresh()};
+A.pkTog=d=>{const s=UI.pk.sel,i=s.indexOf(d.id);if(i>=0)s.splice(i,1);else s.push(d.id);pkRefresh()};
+A.pkInfo=d=>{UI.pk.open=UI.pk.open===d.id?null:d.id;pkRefresh()};
+A.pkClear=()=>{UI.pk.sel=[];pkRefresh()};
+A.pkWarm=(d,b)=>{UI.pk.warm=!UI.pk.warm;b.classList.toggle('on',UI.pk.warm)};
+A.pkDone=()=>{
+ const P=UI.pk;if(!P||!P.sel.length)return;
+ const mk=id=>id==='__rest'?{id:uid(),type:'rest',name:'휴식',durationSec:120}:mkStep(id);
+ if(P.mode==='add'){
+  const ctx=edCtx(),n=P.sel.length;P.sel.forEach(id=>ctx.steps.push(mk(id)));
+  if(ctx.isRestDay&&P.sel.some(id=>id!=='__rest'))ctx.isRestDay=false;
+  if(ctx===UI.coachRes)ctx.edited=true;else save();
+  UI.pk=null;closeModal();toast(n+'개 추가했어요 (총 '+Math.round(planSec(ctx.steps)/60)+'분)');render();return;
+ }
+ let steps=P.sel.map(mk);
+ if(P.warm){
+  const c={steps:steps.slice()};addStretch(c,['hamstring_stretch','quad_stretch','calf_stretch'],180);
+  steps=[mkStep('treadmill_walk',{name:'워밍업 걷기',durationSec:180,speedMin:5,speedMax:5.5,speed:5.3})].concat(c.steps);
+ }
+ const sec=planSec(steps);
+ UI.coachRes={steps,reasons:[],warns:[],msg:'',inp:null,severe:false,name:'직접 짠 코스 ('+Math.round(sec/60)+'분)',manual:true,edited:false,afterSec:sec};
+ UI.pk=null;closeModal();UI.view='coachRes';UI.tab='today';render();
 };
+A.stAdd=()=>{openPicker('add')};
 A.stEdit=d=>{
- const s=curR().steps.find(x=>x.id===d.id);if(!s)return;
+ const s=stepsRef().find(x=>x.id===d.id);if(!s)return;
  let f='<h3>'+esc(s.name)+' 수정</h3><label class="f">이름</label><input id="e-name" type="text" value="'+esc(s.name)+'">';
  if(s.type==='cardio')f+='<label class="f">시간 (분)</label><input id="e-dur" type="number" inputmode="decimal" step="0.5" value="'+s.durationSec/60+'"><div class="row"><div class="sp"><label class="f">속도 하한 (km/h)</label><input id="e-smin" type="number" inputmode="decimal" step="0.1" value="'+s.speedMin+'"></div><div class="sp"><label class="f">속도 상한</label><input id="e-smax" type="number" inputmode="decimal" step="0.1" value="'+s.speedMax+'"></div></div><label class="f">기본 속도 (범위 안에서 조절)</label><input id="e-sp" type="number" inputmode="decimal" step="0.1" value="'+s.speed+'"><label class="f">경사 (%)</label><input id="e-inc" type="number" inputmode="decimal" step="0.5" value="'+(s.incline||0)+'">';
  else if(s.type==='rest')f+='<label class="f">시간 (초)</label><input id="e-dur" type="number" inputmode="numeric" value="'+s.durationSec+'">';
@@ -1131,7 +1270,7 @@ A.stEdit=d=>{
 };
 A.togPs=()=>$('#e-ps').classList.toggle('on');
 A.stSave=d=>{
- const s=curR().steps.find(x=>x.id===d.id);if(!s)return;
+ const s=stepsRef().find(x=>x.id===d.id);if(!s)return;
  const n=(id,def)=>{const e=$('#'+id);const v=e?parseFloat(e.value):NaN;return isNaN(v)?def:v};
  s.name=$('#e-name').value.trim()||s.name;
  if(s.type==='cardio'){
@@ -1146,7 +1285,7 @@ A.stSave=d=>{
   const re=$('#e-rest').value;s.restSec=re===''?null:Math.max(0,Math.round(+re));
   s.perSide=$('#e-ps').classList.contains('on');
  }
- save();closeModal();toast('저장했어요');render();
+ touch();closeModal();toast('저장했어요');render();
 };
 document.addEventListener('pointerdown',e=>{
  const h=e.target.closest&&e.target.closest('.drag');if(!h)return;
@@ -1160,8 +1299,8 @@ document.addEventListener('pointermove',e=>{
 });
 function endDrag(){
  const D=window.__drag;if(!D)return;window.__drag=null;
- const ids=[...D.list.children].map(x=>x.dataset.id),r=curR();
- const m=new Map(r.steps.map(s=>[s.id,s]));r.steps=ids.map(id=>m.get(id)).filter(Boolean);save();render();
+ const ids=[...D.list.children].map(x=>x.dataset.id),r=edCtx();
+ const m=new Map(r.steps.map(s=>[s.id,s]));r.steps=ids.map(id=>m.get(id)).filter(Boolean);touch();render();
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 A.rDup=()=>{
@@ -1186,6 +1325,7 @@ function viewSettings(){
  '<div class="card"><h4>프로필</h4><label class="f">체중 (kg)</label><input type="number" inputmode="decimal" value="'+p.weightKg+'" data-chg="prof" data-k="weightKg"><div class="row"><div class="sp"><label class="f">키 (cm)</label><input type="number" inputmode="numeric" value="'+p.heightCm+'" data-chg="prof" data-k="heightCm"></div><div class="sp"><label class="f">나이</label><input type="number" inputmode="numeric" value="'+p.age+'" data-chg="prof" data-k="age"></div></div><label class="f">성별</label><select data-chg="prof" data-k="sex"><option '+(p.sex==='남'?'selected':'')+'>남</option><option '+(p.sex==='여'?'selected':'')+'>여</option></select></div>'+
  '<div class="card"><h4>운동 진행</h4><label class="f">세트 사이 기본 휴식 (초)</label><input type="number" inputmode="numeric" value="'+p.restSecDefault+'" data-chg="prof" data-k="restSecDefault">'+tog('voiceOn','음성 안내')+tog('beepOn','비프음')+tog('vibrateOn','진동 (안드로이드)')+'<div class="sub">아이폰은 진동을 지원하지 않아요.</div></div>'+
  '<div class="card"><h4>화면</h4><div class="row" style="padding:8px 0"><b class="sp">다크모드</b><span class="chip '+(p.theme==='dark'?'on':'')+'" data-act="togSet" data-k="theme">'+(p.theme==='dark'?'켜짐':'꺼짐')+'</span></div></div>'+
+ '<div class="card"><h4>도움말</h4><button class="btn" style="width:100%" data-act="tipAgain">처음 사용 안내 다시 보기</button></div>'+
  '<div class="card"><h4>데이터</h4><div class="row wrap" style="margin:8px 0"><button class="btn sm" data-act="expJson">JSON 내보내기</button><button class="btn sm" data-act="impJson">JSON 가져오기</button><button class="btn sm" data-act="expCsv">CSV 내보내기</button></div><button class="btn bad" style="width:100%" data-act="resetAll">데이터 초기화</button></div>'+
  '<div class="card sub">모든 데이터는 이 기기 브라우저(localStorage)에만 저장됩니다. 서버·로그인·유료 API를 쓰지 않아요. 표시되는 칼로리와 거리는 예상 수치입니다.</div>';
 }
@@ -1355,8 +1495,19 @@ function planCourse(inp){
  const msg='컨디션이 '+condTxt+' 상태'+(I.sleep==='bad'?'(수면 부족 반영)':'')+'예요. '+(blocked.size?[...blocked].join('·')+' 부위가 불편해서 그쪽에 부담 가는 운동은 뺐고, ':'')+''+(avoidLie?'요청하신 대로 누워서 하는 동작은 모두 뺐고, ':'')+'가능 시간 '+I.avail+'분 기준으로 총 약 '+Math.round(sec/60)+'분짜리 코스를 짰어요. '+(gentle?'오늘은 몸을 풀어 주는 데 집중해요.':'워밍업으로 시작해서 '+(c.steps.some(s=>s.type==='cardio'&&s.name!=='워밍업 걷기')?'유산소, ':'')+(c.steps.some(isStr)?'근력, ':'')+'마무리 스트레칭 순서예요.');
  return {steps:c.steps,reasons:c.reasons,warns:c.warns,inp:I,severe:severeAreas.length>0,afterSec:sec,name,msg};
 }
+function cleanCourseName(n){return String(n||'').replace(/^코치 · /,'')}
 function newCoach(){return {cond:4,avail:45,pains:clone(S.painAreas),sleep:'ok',extra:'none',wants:[],memo:'',seed:0}}
-A.openCoach=()=>{closeModal();if(!UI.coach)UI.coach=newCoach();UI.view='coach';UI.tab='today';render()};
+A.coachRec=()=>{closeModal();if(!UI.coach)UI.coach=newCoach();UI.view='coach';UI.tab='today';render()};
+A.coachManual=()=>{openPicker('build')};
+A.openCoach=d=>{
+ UI.coachDay=(d&&d.day!=null&&d.day!=='')?+d.day:null;
+ const dt=UI.coachDay!=null?DAYFULL[UI.coachDay]+' 루틴':'오늘 코스';
+ const card=(act,title,desc,badge)=>'<div class="scard mode" style="border-left-color:var(--acc);display:block" data-act="'+act+'"><div class="tt">'+title+(badge?' <span class="badge ok">'+badge+'</span>':'')+'</div><div class="dt" style="margin-top:2px">'+desc+'</div></div>';
+ openModal('<div class="row"><h3 class="sp">'+dt+' 만들기</h3><button class="btn sm" data-act="mclose">닫기</button></div><div class="sub" style="margin:4px 0 12px">어느 쪽으로 시작해도 만든 뒤에 운동을 더하거나 뺄 수 있어요.</div>'+
+  card('coachRec','추천으로 짜기','컨디션·가능 시간·아픈 곳·하고 싶은 운동을 알려 주면 코치가 코스를 먼저 짜 줘요. 나온 코스에서 운동을 빼거나 더할 수 있어요.','처음이라면')+
+  card('coachManual','직접 짜기','전체 운동 목록에서 검색해서 원하는 운동만 골라 담아요. 고른 운동으로 바로 코스가 만들어져요.')+
+  (UI.coachDay==null?card('pickRoutine','저장해 둔 루틴 고르기','요일 루틴이나 내 코스 중에서 오늘 할 것을 골라요.'):''));
+};
 function viewCoach(){
  const c=UI.coach;
  let h='<div class="hdr"><div><h2>AI 운동 코치</h2><div class="sub">앱 안에서 계산해요 · 입력한 내용은 밖으로 나가지 않아요</div></div><button class="btn sm" data-act="coachBack">닫기</button></div>';
@@ -1380,26 +1531,51 @@ A.kGo=()=>{
  S.painAreas=clone(res.inp.pains);save();
  UI.coachRes=res;UI.view='coachRes';render();
 };
-A.kAgain=()=>{UI.coach.seed=(UI.coach.seed||0)+1;A.kGo()};
+A.kAgain=()=>{const go=()=>{UI.coach.seed=(UI.coach.seed||0)+1;A.kGo()};if(UI.coachRes&&UI.coachRes.edited)confirmBox('직접 고친 내용이 사라져요. 다른 구성으로 다시 짤까요?','다시 짜기',go);else go()};
 function viewCoachRes(){
- const r=UI.coachRes;
- let h='<div class="hdr"><div><h2>오늘의 코스</h2><div class="sub">'+esc(r.name)+'</div></div><button class="btn sm" data-act="kEdit">입력 수정</button></div>';
+ const r=UI.coachRes,man=!!r.manual,n=r.steps.length,day=UI.coachDay;
+ if(/\(\d+분\)/.test(r.name))r.name=r.name.replace(/\(\d+분\)/,'('+Math.round(planSec(r.steps)/60)+'분)');
+ const title=r.fromToday?'오늘 루틴 수정':man?'직접 짠 코스':'오늘의 코스';
+ let h='<div class="hdr"><div><h2>'+title+'</h2><div class="sub">'+esc(r.name)+(day!=null?' · '+DAYFULL[day]+' 루틴용':'')+'</div></div><button class="btn sm" data-act="'+(man?'kClose':'kEdit')+'">'+(man?'닫기':'입력 수정')+'</button></div>';
  r.warns.forEach(w=>{h+='<div class="alert bad">'+esc(w)+(r.severe&&w.indexOf('전문의')>=0?'<div style="margin-top:8px"><button class="btn bad" data-act="restLog">오늘 휴식으로 기록</button></div>':'')+'</div>'});
- h+='<div class="card" style="border-color:var(--acc)"><b>코치 한마디</b><div style="margin-top:6px">'+esc(r.msg)+'</div></div>';
- h+='<div class="card"><h3 style="margin-bottom:8px">타임라인</h3>'+tlHtml(r.steps)+'</div>'+sumHtml(r.steps)+'<h3 style="margin:6px 0 8px">단계</h3>'+cardsHtml(r.steps);
- h+='<details class="card"><summary>왜 이렇게 짰나요? ('+r.reasons.length+')</summary>'+r.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'</details>';
- h+='<div style="display:grid;gap:8px;margin-bottom:12px"><button class="btn big" data-act="kApplyOnly">오늘 루틴으로 적용만 하기</button><button class="btn big" data-act="kSave">내 코스로 저장 (루틴 추가)</button></div>';
- h+='<div class="cta"><div class="in"><button class="btn big" data-act="kAgain">다른 구성으로</button><button class="btn pri big" data-act="kStart">이 코스로 시작</button></div></div>';
+ if(man)h+='<div class="card sub" style="border-color:var(--acc)">운동을 눌러 세트·횟수를 고치고, ▲▼로 순서를 바꾸고, ✕로 빼세요. 마음에 들면 아래에서 적용하거나 저장하세요.</div>';
+ else h+='<div class="card" style="border-color:var(--acc)"><b>코치 한마디</b><div style="margin-top:6px">'+esc(r.msg)+'</div><div class="sub" style="margin-top:8px">코치가 짠 코스예요. 아래 목록에서 마음대로 운동을 빼거나 더할 수 있어요.</div></div>';
+ if(n)h+='<div class="card"><h3 style="margin-bottom:8px">타임라인</h3>'+tlHtml(r.steps)+'</div>'+sumHtml(r.steps);
+ h+='<div class="row" style="margin:6px 0 8px"><h3 class="sp">운동 구성 <span class="sub">('+n+'개)</span></h3><button class="btn sm pri" data-act="stAdd">+ 운동 추가</button></div>'+rcardsHtml(r.steps,'운동이 하나도 없어요. 위의 [+ 운동 추가]로 넣어 보세요.');
+ if(r.reasons.length)h+='<details class="card"><summary>왜 이렇게 짰나요? ('+r.reasons.length+')</summary>'+r.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'</details>';
+ h+='<div style="display:grid;gap:8px;margin:12px 0">'+(day!=null?'<button class="btn pri big" data-act="kSaveDayDirect">'+DAYS[day]+'요일 루틴으로 저장</button>':'')+'<button class="btn big" data-act="kApplyOnly">'+(r.fromToday?'오늘 루틴에 반영':'오늘 루틴으로 적용만 하기')+'</button>'+(r.fromToday?'':'<button class="btn big" data-act="kSave">내 코스로 저장 (루틴 추가)</button>')+'</div>';
+ h+='<div class="cta"><div class="in">'+(man?'<button class="btn big" data-act="stAdd">+ 운동 추가</button>':'<button class="btn big" data-act="kAgain">다른 구성으로</button>')+'<button class="btn pri big" data-act="kStart">이 코스로 시작</button></div></div>';
  return h;
 }
-A.kEdit=()=>{UI.view='coach';render()};
+A.kEdit=()=>{const go=()=>{UI.view='coach';render()};if(UI.coachRes&&UI.coachRes.edited)confirmBox('직접 고친 내용이 있어요. 입력을 수정하면 코스를 다시 짜서 사라져요. 계속할까요?','계속',go);else go()};
+A.kClose=()=>{
+ const r=UI.coachRes,go=()=>{UI.view=null;UI.coachRes=null;UI.coachDay=null;render()};
+ if(r&&(r.edited||(!r.fromToday&&r.steps.length)))confirmBox('저장하지 않은 코스는 사라져요. 닫을까요?','닫기',go,true);else go();
+};
+A.editToday=()=>{
+ const st=todaySteps(),nm=(todayDate()&&S.today.name)||S.routines[todayDow()].name;
+ UI.coachDay=null;
+ UI.coachRes={steps:clone(st),reasons:[],warns:[],msg:'',inp:null,severe:false,name:nm,manual:true,fromToday:true,edited:false,afterSec:planSec(st)};
+ UI.view='coachRes';UI.tab='today';render();
+};
+A.kSaveDayDirect=()=>{
+ const r=UI.coachRes,day=UI.coachDay;if(!r||day==null)return;
+ if(!r.steps.length){toast('운동을 먼저 넣어 주세요');return}
+ const go=()=>{
+  S.routines[day]={id:'r'+day,name:cleanCourseName(r.name),dayOfWeek:day,isRestDay:false,optionalSteps:[],steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()}))};
+  UI.view=null;UI.coachRes=null;UI.coachDay=null;UI.tab='routine';UI.rDow=day;save();toast(DAYS[day]+'요일 루틴으로 저장했어요');render();
+ };
+ const cur=S.routines[day];
+ if(cur.steps.length)confirmBox(DAYS[day]+'요일 루틴("'+cur.name+'")을 이 코스로 바꿀까요?','바꾸기',go);else go();
+};
 function applyCoach(){
  const r=UI.coachRes;
- S.today={date:T(),steps:clone(r.steps),orig:clone(r.steps),reasons:r.reasons.concat([{cat:'코치',text:r.msg}]),input:r.inp,name:r.name,kind:'coach'};
+ const man=!!r.manual;
+ S.today={date:T(),steps:clone(r.steps),orig:clone(r.steps),reasons:man?[{cat:'직접',text:r.fromToday?'오늘 루틴을 직접 고쳤어요':'직접 짠 코스'}]:r.reasons.concat([{cat:'코치',text:r.msg}]).concat(r.edited?[{cat:'수정',text:'코치 코스에서 운동을 직접 더하거나 뺐어요'}]:[]),input:r.inp,name:r.name,kind:man?'manual':'coach'};
  save();
 }
-A.kApplyOnly=()=>{applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;toast('오늘 루틴으로 적용했어요');render()};
-A.kStart=()=>{applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;startRun(clone(S.today.steps))};
+A.kApplyOnly=()=>{if(!UI.coachRes.steps.length){toast('운동이 하나도 없어요. 먼저 운동을 넣어 주세요');return}applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;toast('오늘 루틴으로 적용했어요');render()};
+A.kStart=()=>{if(!UI.coachRes.steps.length){toast('운동이 하나도 없어요. 먼저 운동을 넣어 주세요');return}applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;startRun(clone(S.today.steps))};
 A.kSave=d=>{
  const r=UI.coachRes,nm=(($('#kc-name')||{}).value)||UI.saveName||r.name;UI.saveName=nm;
  const day=UI.saveDay;
@@ -1407,7 +1583,8 @@ A.kSave=d=>{
 };
 A.kDay=d=>{const n=+d.d;UI.saveDay=UI.saveDay===n?null:n;A.kSave()};
 A.kSaveGo=()=>{
- const r=UI.coachRes,nm=(($('#kc-name')||{}).value||'').trim()||r.name,day=UI.saveDay;
+ const r=UI.coachRes;if(!r.steps.length){toast('운동이 없는 코스는 저장할 수 없어요');return}
+ const nm=(($('#kc-name')||{}).value||'').trim()||r.name,day=UI.saveDay;
  S.courses.push({id:uid(),name:nm,steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()})),created:T(),isRestDay:false,optionalSteps:[]});
  if(day!=null)S.routines[day]={id:'r'+day,name:nm,dayOfWeek:day,isRestDay:false,optionalSteps:[],steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()}))};
  UI.saveDay=null;UI.saveName=null;save();closeModal();toast(day!=null?'내 코스로 저장하고 '+DAYS[day]+'요일 루틴으로 지정했어요':'내 코스에 저장했어요');render();
@@ -1678,6 +1855,7 @@ document.addEventListener('input',e=>{
  const t=e.target;if(!t.dataset)return;
  if(t.dataset.inp==='kavail'&&UI.coach){UI.coach.avail=+t.value;const v=$('#kavailv');if(v)v.textContent=t.value;return}
  if(t.dataset.inp==='kmemo'&&UI.coach){UI.coach.memo=t.value;return}
+ if(t.dataset.inp==='pkq'&&UI.pk){UI.pk.q=t.value;pkRefresh();return}
  if(!UI.cond)return;
  if(t.dataset.inp==='avail'){UI.cond.avail=+t.value;const v=$('#availv');if(v)v.textContent=t.value}
  else if(t.dataset.inp==='memo')UI.cond.memo=t.value;
