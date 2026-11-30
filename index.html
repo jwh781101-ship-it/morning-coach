@@ -1160,6 +1160,8 @@ A.resetAll=()=>confirmBox('모든 기록과 루틴, 프로필을 지울까요? (
 const COACH_WANTS=['러닝','걷기','유산소 위주','하체','엉덩이','코어/복근','상체','등','전신','스트레칭','가볍게'];
 const WANT_PARTS={'하체':['하체'],'엉덩이':['엉덩이'],'코어/복근':['코어/복근'],'상체':['가슴','어깨','팔'],'등':['등'],'전신':['하체','코어/복근','가슴','등']};
 const PAIN_STRETCH={'허리':['knee_to_chest','child_pose'],'허벅지 앞':['quad_stretch'],'허벅지 뒤':['hamstring_stretch'],'종아리':['calf_stretch'],'발목':['calf_stretch'],'고관절':['hip_flexor_stretch','glute_stretch'],'어깨':['shoulder_stretch']};
+const LYING_IDS=new Set(['side_leg_raise','glute_bridge','clamshell','dead_bug','crunch','superman','leg_raise','glute_stretch','knee_to_chest']);
+const LIE_WORD=/누워|누운|눕|드러눕|엎드/,LIE_AVOID=/피해|피하|빼\s*(줘|주|고|자)|빼고|말고|싫|제외|하지\s*마|안\s*하|안\s*할|못\s*하|불편|곤란/;
 const RUN_BLOCK=['무릎','발목','종아리','허리','고관절'];
 const hsh=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return Math.abs(x)};
 function planCourse(inp){
@@ -1183,6 +1185,8 @@ function planCourse(inp){
   if(I.pains[p]&&/아프|불편|통증|쑤시|뻐근|결리|당기/.test(memo)&&!/(운동|강화|단련)/.test(memo))return;
   if(!sp.includes(p))sp.push(p);
  });
+ const avoidLie=LIE_WORD.test(memo)&&LIE_AVOID.test(memo);
+ if(avoidLie)c.why('메모',"메모의 '누워서 하는 운동은 피해줘' 인식 → 누워서 하는 동작(브릿지·크런치·누워서 하는 스트레칭 등)은 모두 제외");
  const cardioWanted=wants.has('러닝')||wants.has('걷기')||wants.has('유산소 위주');
  // 2) 몸 상태
  const eff=clamp(I.cond-(I.sleep==='bad'?1:0),1,5);
@@ -1191,6 +1195,7 @@ function planCourse(inp){
  const mild=new Set(Object.entries(I.pains).filter(([a,l])=>l==='약간').map(([a])=>a));
  const severeAreas=Object.entries(I.pains).filter(([a,l])=>l==='심함').map(([a])=>a);
  const isBlocked=ex=>ex.loadOn.some(a=>blocked.has(a));
+ const isOut=ex=>isBlocked(ex)||(avoidLie&&LYING_IDS.has(ex.id));
  const isMild=ex=>ex.loadOn.some(a=>mild.has(a));
  if(severeAreas.length)c.warn('통증이 심하면 오늘은 쉬고, 계속되면 전문의 진료를 권장합니다');
  c.why('컨디션','컨디션 '+I.cond+'/5'+(I.sleep==='bad'?' + 수면 부족 → 강도 기준 '+eff+'단계':'')+' → '+['','회복 위주의 아주 가벼운','가볍고 짧은','무리 없는 보통','보통~조금 높은','조금 도전적인'][eff]+' 강도로 구성');
@@ -1198,10 +1203,10 @@ function planCourse(inp){
  const gentle=eff<=1||severeAreas.length>0||wants.has('가볍게')||(wants.has('스트레칭')&&!sp.length&&!cardioWanted);
  const T=I.avail*60;
  const stIds=(tags,n)=>{
-  let cs=LIB.filter(e=>e.cat==='스트레칭'&&e.hold&&!isBlocked(e)).map((e,i)=>{let sc=e.targets.filter(t=>tags.has(t)).length;Object.keys(I.pains).forEach(a=>{if((PAIN_STRETCH[a]||[]).includes(e.id))sc+=5});return {e,sc,i}});
+  let cs=LIB.filter(e=>e.cat==='스트레칭'&&e.hold&&!isOut(e)).map((e,i)=>{let sc=e.targets.filter(t=>tags.has(t)).length;Object.keys(I.pains).forEach(a=>{if((PAIN_STRETCH[a]||[]).includes(e.id))sc+=5});return {e,sc,i}});
   cs.sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
   const out=cs.slice(0,n).map(x=>x.e.id);
-  ['hamstring_stretch','calf_stretch','hip_flexor_stretch','glute_stretch'].forEach(id=>{if(out.length<n&&!out.includes(id)&&!isBlocked(EX[id]))out.push(id)});
+  ['hamstring_stretch','calf_stretch','hip_flexor_stretch','glute_stretch'].forEach(id=>{if(out.length<n&&!out.includes(id)&&!isOut(EX[id]))out.push(id)});
   return out;
  };
  let usedTags=new Set();
@@ -1233,7 +1238,7 @@ function planCourse(inp){
   // 근력 후보
   const cand=LIB.filter(e=>(e.cat==='하체'||e.cat==='코어'||e.cat==='상체')&&!(blockLower&&e.cat==='하체')&&!(I.extra==='upper'&&e.cat==='상체'))
    .map((e,i)=>({e,i,sc:e.targets.reduce((a,t,k)=>a+(tags.has(t)?(k===0?3:1):0),0)})).filter(x=>x.sc>0);
-  const okc=cand.filter(x=>!isBlocked(x.e)).sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
+  const okc=cand.filter(x=>!isOut(x.e)).sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
   const exclTop=cand.filter(x=>isBlocked(x.e)).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.e.name);
   const picks=[],prim={};let left=sBudget;
   if(sBudget>=240)okc.forEach(x=>{
@@ -1293,7 +1298,7 @@ function planCourse(inp){
  const spShort=(()=>{const a=[];if(gentle)return '가벼운 회복';(sp.length?sp:['하체','코어']).slice(0,2).forEach(p=>a.push(p.replace('/복근','')));const m=c.steps.find(s=>s.type==='cardio'&&s.name!=='워밍업 걷기');return a.join('+')+(m?' + '+(m.exerciseId==='treadmill_run'?'러닝':m.name):'')})();
  const name='코치 · '+spShort+' ('+Math.round(sec/60)+'분)';
  const kinds={};expand(c.steps).forEach(s=>{const k=kindOf(s);kinds[k]=(kinds[k]||0)+stepSec(s)});
- const msg='컨디션이 '+condTxt+' 상태'+(I.sleep==='bad'?'(수면 부족 반영)':'')+'예요. '+(blocked.size?[...blocked].join('·')+' 부위가 불편해서 그쪽에 부담 가는 운동은 뺐고, ':'')+'가능 시간 '+I.avail+'분 기준으로 총 약 '+Math.round(sec/60)+'분짜리 코스를 짰어요. '+(gentle?'오늘은 몸을 풀어 주는 데 집중해요.':'워밍업으로 시작해서 '+(c.steps.some(s=>s.type==='cardio'&&s.name!=='워밍업 걷기')?'유산소, ':'')+(c.steps.some(isStr)?'근력, ':'')+'마무리 스트레칭 순서예요.');
+ const msg='컨디션이 '+condTxt+' 상태'+(I.sleep==='bad'?'(수면 부족 반영)':'')+'예요. '+(blocked.size?[...blocked].join('·')+' 부위가 불편해서 그쪽에 부담 가는 운동은 뺐고, ':'')+''+(avoidLie?'요청하신 대로 누워서 하는 동작은 모두 뺐고, ':'')+'가능 시간 '+I.avail+'분 기준으로 총 약 '+Math.round(sec/60)+'분짜리 코스를 짰어요. '+(gentle?'오늘은 몸을 풀어 주는 데 집중해요.':'워밍업으로 시작해서 '+(c.steps.some(s=>s.type==='cardio'&&s.name!=='워밍업 걷기')?'유산소, ':'')+(c.steps.some(isStr)?'근력, ':'')+'마무리 스트레칭 순서예요.');
  return {steps:c.steps,reasons:c.reasons,warns:c.warns,inp:I,severe:severeAreas.length>0,afterSec:sec,name,msg};
 }
 function newCoach(){return {cond:4,avail:45,pains:clone(S.painAreas),sleep:'ok',extra:'none',wants:[],memo:'',seed:0}}
