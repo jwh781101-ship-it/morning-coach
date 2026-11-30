@@ -427,13 +427,14 @@ function defaultRoutines(){
    4. 상태
    ===================================================================== */
 let S=null;
-function defaultState(){return {v:1,profile:null,routines:defaultRoutines(),logs:[],today:null,painAreas:{},activeRun:null,pendingDone:null}}
+function defaultState(){return {v:1,profile:null,routines:defaultRoutines(),logs:[],courses:[],today:null,painAreas:{},activeRun:null,pendingDone:null}}
 function fixState(){
  if(!S||typeof S!=='object')S=defaultState();
  const d=defaultState();
  if(!Array.isArray(S.routines)||S.routines.length!==7)S.routines=d.routines;
  S.routines.forEach((r,i)=>{if(!r||!Array.isArray(r.steps))S.routines[i]=d.routines[i];S.routines[i].dayOfWeek=i;if(!S.routines[i].optionalSteps)S.routines[i].optionalSteps=[]});
  if(!Array.isArray(S.logs))S.logs=[];
+ if(!Array.isArray(S.courses))S.courses=[];
  if(!S.painAreas||typeof S.painAreas!=='object')S.painAreas={};
  if(S.profile){S.profile=Object.assign({restSecDefault:45,voiceOn:true,beepOn:true,vibrateOn:true,theme:'dark'},S.profile)}
 }
@@ -604,7 +605,7 @@ function fitTime(c){
 function parseMemo(c){
  const m=(c.inp.memo||'').trim();if(!m)return;
  let lvl='중간';for(const [re,l] of KEYS.level)if(re.test(m)){lvl=l;break}
- KEYS.pains.forEach(([re,area])=>{if(re.test(m)&&!c.inp.pains[area]){c.inp.pains[area]=lvl;c.why('메모',"메모의 '"+m.match(re)[0]+"' 인식 → "+area+' 통증('+lvl+')으로 반영')}});
+ KEYS.pains.forEach(([re,area])=>{const wantCtx=new RegExp('('+re.source+')\\s*(을|를|쪽)?\\s*(위한|강화|운동|단련|튼튼|키우|스트레칭)');if(wantCtx.test(m)&&!/아프|불편|통증|쑤시|뻐근|결리|당기/.test(m))return;if(re.test(m)&&!c.inp.pains[area]){c.inp.pains[area]=lvl;c.why('메모',"메모의 '"+m.match(re)[0]+"' 인식 → "+area+' 통증('+lvl+')으로 반영')}});
  if(KEYS.sleep.test(m)&&c.inp.sleep!=='bad'){c.inp.sleep='bad';c.why('메모',"메모의 '"+m.match(KEYS.sleep)[0]+"' 인식 → 수면 부족으로 반영")}
  if(c.inp.extra==='none'){
   const tw=KEYS.when.test(m);
@@ -665,7 +666,7 @@ function render(){
  const app=$('#app');
  if(!S.profile){app.innerHTML=viewOnboard();return}
  let body;
- if(UI.view==='cond')body=viewCond();else if(UI.view==='result')body=viewResult();else if(UI.view==='done')body=viewDone();
+ if(UI.view==='cond')body=viewCond();else if(UI.view==='result')body=viewResult();else if(UI.view==='done')body=viewDone();else if(UI.view==='coach')body=viewCoach();else if(UI.view==='coachRes')body=viewCoachRes();
  else body=({today:viewToday,history:viewHistory,rec:viewRec,routine:viewRoutine,settings:viewSettings})[UI.tab]();
  const key=UI.tab+'|'+UI.view+'|'+UI.rDow+'|'+UI.hTab+'|'+UI.previewDow;
  const y=window.scrollY;
@@ -722,23 +723,24 @@ function viewToday(){
  const steps=isT?todaySteps():r.steps;
  const rest=isT?(isRestToday()||!steps.length):(r.isRestDay&&!steps.length);
  const wk=weekDates(),dd=wk.find(x=>x.dow===dow).date;
- const adj=isT&&todayDate()&&S.today.reasons&&S.today.reasons.length;
- let h='<div class="hdr"><div><div class="sub">'+(isT?'오늘':'미리보기')+'</div><h2>'+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 '+DAYFULL[dow]+'</h2></div><div style="text-align:right"><span class="badge '+(rest?'warn':'ok')+'">'+esc(r.name)+'</span></div></div>';
+ const adj=isT&&todayDate()&&S.today.reasons&&S.today.reasons.length;const tk=isT&&todayDate()?(S.today.kind||'adjust'):null;const nm=isT&&todayDate()&&S.today.name?S.today.name:r.name;
+ let h='<div class="hdr" style="flex-direction:column;align-items:flex-start;gap:6px"><div><div class="sub">'+(isT?'오늘':'미리보기')+'</div><h2>'+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 '+DAYFULL[dow]+'</h2></div><div><span class="badge '+(rest?'warn':'ok')+'">'+esc(nm)+'</span></div></div>';
  h+='<div class="week">'+wk.map(({date,dow:dw})=>{
   const rt=S.routines[dw],ds=ymd(date),done=doneOn(ds),sec=rt.isRestDay?0:planSec(rt.steps);
   return '<div class="wd '+(dw===nowDow?'today ':'')+(dw===dow?'sel':'')+'" data-act="preview" data-d="'+dw+'" role="button" aria-label="'+DAYFULL[dw]+' 루틴 보기"><small>'+DAYS[dw]+'</small><b>'+date.getDate()+'</b><div class="ck">'+(done?'✓':'')+'</div><small>'+(rt.isRestDay?'휴식':Math.round(sec/60)+'분')+'</small></div>'}).join('')+'</div>';
+ if(isT)h+='<div class="card" style="border-color:var(--acc)"><h3>AI 운동 코치</h3><div class="sub" style="margin:2px 0 10px">컨디션·아픈 곳·가능 시간·하고 싶은 운동을 알려주면 오늘 코스를 짜 드려요. 쉬는 날에도 쓸 수 있어요.</div><div class="row"><button class="btn pri sp" data-act="openCoach">오늘 코스 짜기</button><button class="btn sp" data-act="pickRoutine">루틴 선택</button></div></div>';
  if(isT&&S.activeRun&&S.activeRun.meta&&S.activeRun.meta.date===T())h+='<div class="alert info">진행 중이던 운동이 있어요.<div class="row" style="margin-top:8px"><button class="btn pri sp" data-act="resumeRun">이어서 하기</button><button class="btn sp" data-act="dropRun">버리기</button></div></div>';
  if(!isT)h+='<div class="alert info">'+DAYFULL[dow]+' 루틴 미리보기입니다. <span class="sub" style="color:inherit">(오늘이 아니라서 시작할 수 없어요)</span></div>';
  const tl=logsOn(T()).filter(l=>!l.rest);
  if(isT&&tl.length)h+='<div class="alert" style="background:rgba(52,211,153,.14);border:1px solid var(--ok);color:var(--ok)">오늘 운동 완료 ✓ · '+Math.round(tl.reduce((a,l)=>a+l.actualSec,0)/60)+'분 · '+Math.round(tl.reduce((a,l)=>a+l.kcal,0))+' kcal</div>';
  if(rest){
-  h+='<div class="card"><h3>오늘은 휴식일입니다</h3><p class="sub">푹 쉬는 것도 운동입니다. 원하면 가볍게 움직여 보세요.</p>'+
+  h+='<div class="card"><h3>오늘은 휴식일입니다</h3><p class="sub">푹 쉬는 것도 운동입니다. 운동하고 싶다면 위의 "AI 운동 코치"에게 오늘 코스를 부탁하거나, 다른 루틴을 골라 보세요.</p>'+
   (r.optionalSteps&&r.optionalSteps.length?'<div class="dt sub">선택: '+r.optionalSteps.map(s=>esc(s.name)+' '+s.speedMin+'~'+s.speedMax+' km/h · 20~30분').join(', ')+'</div>':'')+'</div>';
  }else{
-  h+='<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp">타임라인</h3>'+(adj?'<span class="badge warn">조정됨</span>':'')+'</div>'+tlHtml(steps)+'</div>';
+  h+='<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp">타임라인</h3>'+(adj?'<span class="badge warn">'+(tk==='coach'?'AI 코치 코스':tk==='pick'?'선택한 루틴':'조정됨')+'</span>':'')+'</div>'+tlHtml(steps)+'</div>';
   h+=sumHtml(steps);
   h+='<h3 style="margin:6px 0 8px">단계</h3>'+cardsHtml(steps);
-  if(adj)h+='<details class="card"><summary>조정 사유 '+S.today.reasons.length+'개 보기</summary>'+S.today.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'<button class="btn sm" style="margin-top:8px" data-act="revertAdj">원래대로 되돌리기</button></details>';
+  if(adj)h+='<details class="card"><summary>'+(tk==='coach'?'코치 설명':tk==='pick'?'선택 정보':'조정 사유')+' '+S.today.reasons.length+'개 보기</summary>'+S.today.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'<button class="btn sm" style="margin-top:8px" data-act="revertAdj">원래 요일 루틴으로 되돌리기</button></details>';
  }
  if(isT)h+='<div class="cta"><div class="in"><button class="btn big" data-act="openCond">오늘 컨디션 반영</button><button class="btn pri big" data-act="start">시작</button></div></div>';
  return h;
@@ -751,7 +753,7 @@ A.start=()=>{
  if(UI.previewDow!=null&&UI.previewDow!==todayDow())return;
  if(isRestToday()){
   const r=S.routines[todayDow()];
-  openModal('<h3>오늘은 휴식일입니다</h3><p class="sub">무엇을 할까요?</p><div style="display:grid;gap:8px"><button class="btn big" data-act="restPick" data-m="rest">쉬기</button><button class="btn big" data-act="restPick" data-m="walk">가벼운 산책 20분</button><button class="btn big" data-act="restPick" data-m="stretch">스트레칭 10분</button></div>');
+  openModal('<h3>오늘은 휴식일입니다</h3><p class="sub">무엇을 할까요?</p><div style="display:grid;gap:8px"><button class="btn big" data-act="restPick" data-m="rest">쉬기</button><button class="btn big" data-act="restPick" data-m="walk">가벼운 산책 20분</button><button class="btn big" data-act="restPick" data-m="stretch">스트레칭 10분</button><button class="btn big pri" data-act="restPick" data-m="coach">AI 코치에게 코스 짜달라고 하기</button><button class="btn big" data-act="restPick" data-m="pick">다른 루틴 선택하기</button></div>');
   return;
  }
  const st=todaySteps();
@@ -760,6 +762,8 @@ A.start=()=>{
 };
 A.restPick=d=>{
  closeModal();
+ if(d.m==='coach'){A.openCoach();return}
+ if(d.m==='pick'){A.pickRoutine();return}
  if(d.m==='rest'){toast('좋아요, 오늘은 푹 쉬세요');return}
  const t=ensureToday();
  if(d.m==='walk')t.steps=[mkStep('easy_walk',{name:'가벼운 산책',durationSec:1200,speedMin:4.5,speedMax:5,speed:4.8})];
@@ -774,7 +778,7 @@ A.restPick=d=>{
 const EMO=['😫','😕','😐','🙂','😄'];
 const EXTRA=[['none','없음'],['cardio','오후·저녁 유산소'],['lower','오후·저녁 하체 운동'],['upper','오후·저녁 상체 운동'],['ball','구기종목(탁구 등)']];
 A.openCond=()=>{
- if(isRestToday()&&!todaySteps().length){toast('오늘은 휴식일이라 조정할 운동이 없어요');return}
+ if(isRestToday()&&!todaySteps().length){toast('휴식일이에요. AI 코치에게 오늘 코스를 짜달라고 해 보세요');A.openCoach();return}
  const sec=planSec(routineOrig());
  if(!UI.cond||UI.cond._d!==T())UI.cond={_d:T(),cond:4,avail:clamp(Math.ceil(sec/300)*5,15,90),pains:clone(S.painAreas),extra:'none',sleep:'ok',memo:'',boost:false};
  UI.view='cond';render();
@@ -834,12 +838,12 @@ A.addStretchAdj=()=>{
 };
 A.applyAdj=()=>{
  const {res,orig}=UI.result;
- S.today={date:T(),steps:res.steps,orig:clone(orig),reasons:res.reasons,input:res.inp};
+ S.today={date:T(),steps:res.steps,orig:clone(orig),reasons:res.reasons,input:res.inp,name:todayDate()&&S.today.name||undefined,kind:'adjust'};
  save();UI.view=null;UI.tab='today';UI.previewDow=null;toast('오늘 루틴에 적용했어요');render();
 };
 A.revertAdj2=()=>{S.today=null;save();UI.view=null;UI.tab='today';toast('원래 루틴 그대로 진행해요');render()};
 A.restLog=()=>{
- const inp=UI.result?UI.result.inp:{};
+ const inp=UI.view==='coachRes'&&UI.coachRes?UI.coachRes.inp:(UI.result?UI.result.inp:{});
  S.logs.push({id:uid(),date:T(),routineName:'휴식',adjustments:['통증이 심해 오늘은 휴식'],plannedSec:0,actualSec:0,completedSteps:0,skippedSteps:0,kcal:0,distanceKm:0,conditionScore:inp.cond||null,memo:'통증으로 휴식',rest:true});
  S.today={date:T(),steps:[],orig:clone(routineOrig()),reasons:[{cat:'휴식',text:'통증이 심해 오늘은 휴식으로 기록'}],input:inp};
  save();UI.view=null;UI.tab='history';toast('오늘 휴식으로 기록했어요');render();
@@ -1026,16 +1030,28 @@ A.addEx=d=>{
    ===================================================================== */
 const ORDER=[1,2,3,4,5,6,0];
 const rDow=()=>UI.rDow==null?todayDow():UI.rDow;
+const isCourseKey=k=>typeof k==='string'&&k.slice(0,2)==='c:';
+function curR(){
+ const k=rDow();
+ if(isCourseKey(k)){const c=S.courses.find(x=>x.id===k.slice(2));if(c)return c;UI.rDow=null;return S.routines[todayDow()]}
+ return S.routines[k];
+}
 function viewRoutine(){
- const dow=rDow(),r=S.routines[dow];
+ const key=rDow(),isC=isCourseKey(key),r=curR(),dow=isC?-1:key;
  let h='<div class="hdr"><h2>루틴 편집</h2></div><div class="week" style="margin-bottom:10px">'+ORDER.map(d=>'<div class="wd '+(d===dow?'sel':'')+(d===todayDow()?' today':'')+'" data-act="rDay" data-d="'+d+'"><small style="margin-top:8px">'+DAYS[d]+'</small><b>'+(S.routines[d].isRestDay?'쉼':'')+'</b></div>').join('')+'</div>';
- h+='<div class="card"><label class="f" style="margin-top:0">루틴 이름</label><input type="text" id="rn" value="'+esc(r.name)+'" data-chg="rName"><div class="row" style="margin-top:10px"><span class="chip '+(r.isRestDay?'on':'')+'" data-act="rRest">휴식일로 지정</span><span class="sp"></span><b>'+(r.isRestDay&&!r.steps.length?'휴식':'총 '+Math.round(planSec(r.steps)/60)+'분')+'</b></div></div>';
- if(dow===todayDow()&&todayDate())h+='<div class="alert info">오늘은 컨디션 조정/추가 운동이 적용돼 있어서, 여기서 고친 내용은 내일부터 반영돼요.<div style="margin-top:8px"><button class="btn sm" data-act="revertAdj">오늘 조정 해제하고 이 루틴 쓰기</button></div></div>';
+ if(S.courses.length)h+='<div class="sub" style="margin:0 0 6px">내 코스 (AI 코치로 만든 루틴)</div><div class="chips" style="margin-bottom:10px">'+S.courses.map(c=>'<span class="chip '+(key==='c:'+c.id?'on':'')+'" data-act="rCourse" data-id="'+c.id+'">'+esc(c.name)+'</span>').join('')+'</div>';
+ h+='<div class="card"><label class="f" style="margin-top:0">'+(isC?'코스 이름':'루틴 이름')+'</label><input type="text" id="rn" value="'+esc(r.name)+'" data-chg="rName"><div class="row" style="margin-top:10px">'+(isC?'<span class="badge ok">내 코스</span>':'<span class="chip '+(r.isRestDay?'on':'')+'" data-act="rRest">휴식일로 지정</span>')+'<span class="sp"></span><b>'+(r.isRestDay&&!r.steps.length?'휴식':'총 '+Math.round(planSec(r.steps)/60)+'분')+'</b></div></div>';
+ if(!isC&&dow===todayDow()&&todayDate())h+='<div class="alert info">오늘은 컨디션 조정/코치 코스/선택한 루틴이 적용돼 있어서, 여기서 고친 내용은 내일부터 반영돼요.<div style="margin-top:8px"><button class="btn sm" data-act="revertAdj">오늘 설정 해제하고 이 루틴 쓰기</button></div></div>';
  h+='<div id="rlist">'+(r.steps.length?r.steps.map((s,i)=>{const k=kindOf(s);return '<div class="rcard" data-id="'+s.id+'" style="border-left-color:var('+KC[k]+')"><div class="drag" aria-label="끌어서 순서 변경">≡</div><div class="sp" data-act="stEdit" data-id="'+s.id+'" style="cursor:pointer"><div style="font-weight:800">'+esc(s.name)+'</div><div class="sub">'+esc(stepDetail(s))+' · '+fmtMin(stepSec(s))+'</div></div><button class="mini-btn" data-act="stUp" data-id="'+s.id+'" aria-label="위로">▲</button><button class="mini-btn" data-act="stDn" data-id="'+s.id+'" aria-label="아래로">▼</button><button class="mini-btn" data-act="stDel" data-id="'+s.id+'" aria-label="삭제">✕</button></div>'}).join(''):'<div class="card sub">단계가 없어요'+(r.isRestDay?' (휴식일)':'')+'. 아래 버튼으로 추가하세요.</div>')+'</div>';
- h+='<div style="display:grid;gap:8px;margin-top:10px"><button class="btn pri big" data-act="stAdd">+ 단계 추가</button><div class="row"><button class="btn sp" data-act="rDup">루틴 복제</button><button class="btn sp" data-act="rReset">기본 루틴으로</button></div></div>';
+ h+='<div style="display:grid;gap:8px;margin-top:10px"><button class="btn pri big" data-act="stAdd">+ 단계 추가</button>'+
+  (isC?'<button class="btn big" data-act="rUse">오늘 이 코스로 선택</button><div class="row"><button class="btn sp" data-act="rDup">요일 루틴으로 복사</button><button class="btn bad sp" data-act="cDel">코스 삭제</button></div>'
+      :'<div class="row"><button class="btn sp" data-act="rDup">다른 요일에 복제</button><button class="btn sp" data-act="rToCourse">내 코스로 저장</button></div><button class="btn" data-act="rReset">기본 루틴으로 되돌리기</button>')+'</div>';
  return h;
 }
-const curR=()=>S.routines[rDow()];
+A.rCourse=d=>{UI.rDow='c:'+d.id;render()};
+A.rUse=()=>{pickApply(curR(),'내 코스')};
+A.cDel=()=>{const c=curR();confirmBox('"'+c.name+'" 코스를 삭제할까요?','삭제',()=>{S.courses=S.courses.filter(x=>x.id!==c.id);UI.rDow=null;save();toast('삭제했어요');render()},true)};
+A.rToCourse=()=>{const r=curR();if(!r.steps.length){toast('단계가 없는 루틴은 코스로 저장할 수 없어요');return}S.courses.push({id:uid(),name:r.name,steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()})),created:T(),isRestDay:false,optionalSteps:[]});save();toast('내 코스에 저장했어요');render()};
 A.rDay=d=>{UI.rDow=+d.d;render()};
 A.rRest=()=>{const r=curR();r.isRestDay=!r.isRestDay;save();render()};
 A.stUp=d=>{const a=curR().steps,i=a.findIndex(s=>s.id===d.id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]];save();render()}};
@@ -1095,15 +1111,15 @@ function endDrag(){
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 A.rDup=()=>{
- const dow=rDow();
- openModal('<h3>'+DAYS[dow]+'요일 루틴을 복제할 요일</h3><p class="sub">선택한 요일의 루틴이 이 루틴으로 덮어써져요.</p><div class="chips">'+ORDER.filter(d=>d!==dow).map(d=>'<span class="chip" data-act="rDupGo" data-d="'+d+'">'+DAYS[d]+'요일</span>').join('')+'</div><button class="btn" style="margin-top:14px;width:100%" data-act="mclose">취소</button>');
+ const key=rDow(),isC=isCourseKey(key),dow=isC?-1:key,r=curR();
+ openModal('<h3>'+esc(isC?'"'+r.name+'" 코스':DAYS[dow]+'요일 루틴')+'를 복사할 요일</h3><p class="sub">선택한 요일의 루틴이 이 내용으로 덮어써져요.</p><div class="chips">'+ORDER.filter(d=>d!==dow).map(d=>'<span class="chip" data-act="rDupGo" data-d="'+d+'">'+DAYS[d]+'요일</span>').join('')+'</div><button class="btn" style="margin-top:14px;width:100%" data-act="mclose">취소</button>');
 };
 A.rDupGo=d=>{
  const src=curR(),to=+d.d;
- S.routines[to]={id:'r'+to,name:src.name,dayOfWeek:to,isRestDay:src.isRestDay,optionalSteps:clone(src.optionalSteps||[]),steps:clone(src.steps).map(s=>Object.assign(s,{id:uid()}))};
- save();closeModal();UI.rDow=to;toast(DAYS[to]+'요일에 복제했어요');render();
+ S.routines[to]={id:'r'+to,name:src.name,dayOfWeek:to,isRestDay:!!src.isRestDay,optionalSteps:clone(src.optionalSteps||[]),steps:clone(src.steps).map(s=>Object.assign(s,{id:uid()}))};
+ save();closeModal();UI.rDow=to;toast(DAYS[to]+'요일에 복사했어요');render();
 };
-A.rReset=()=>confirmBox(DAYS[rDow()]+'요일 루틴을 기본값으로 되돌릴까요?','되돌리기',()=>{const dow=rDow();S.routines[dow]=defaultRoutines()[dow];save();toast('기본 루틴으로 되돌렸어요');render()},true);
+A.rReset=()=>{const key=rDow();if(isCourseKey(key))return;confirmBox(DAYS[key]+'요일 루틴을 기본값으로 되돌릴까요?','되돌리기',()=>{S.routines[key]=defaultRoutines()[key];save();toast('기본 루틴으로 되돌렸어요');render()},true)};
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.chg==='rName'){curR().name=t.value.trim()||curR().name;save()}});
 
 /* =====================================================================
@@ -1136,6 +1152,226 @@ A.togSet=d=>{
 A.resetAll=()=>confirmBox('모든 기록과 루틴, 프로필을 지울까요? (되돌릴 수 없어요. 먼저 JSON 내보내기를 권장합니다)','모두 지우기',()=>{
  try{localStorage.removeItem(KEY)}catch(e){}memStore=null;S=defaultState();UI.tab='today';UI.view=null;UI.cond=null;UI.recRes=null;save();toast('초기화했어요');render();
 },true);
+
+/* =====================================================================
+   16. AI 운동 코치 (앱 안의 규칙 엔진 · 외부 AI/서버 없음)
+   입력(컨디션·시간·통증·하고 싶은 운동·메모) → 오늘의 코스를 새로 구성
+   ===================================================================== */
+const COACH_WANTS=['러닝','걷기','유산소 위주','하체','엉덩이','코어/복근','상체','등','전신','스트레칭','가볍게'];
+const WANT_PARTS={'하체':['하체'],'엉덩이':['엉덩이'],'코어/복근':['코어/복근'],'상체':['가슴','어깨','팔'],'등':['등'],'전신':['하체','코어/복근','가슴','등']};
+const PAIN_STRETCH={'허리':['knee_to_chest','child_pose'],'허벅지 앞':['quad_stretch'],'허벅지 뒤':['hamstring_stretch'],'종아리':['calf_stretch'],'발목':['calf_stretch'],'고관절':['hip_flexor_stretch','glute_stretch'],'어깨':['shoulder_stretch']};
+const RUN_BLOCK=['무릎','발목','종아리','허리','고관절'];
+const hsh=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return Math.abs(x)};
+function planCourse(inp){
+ const c={inp:clone(inp),steps:[],reasons:[],warns:[],sugs:[],why:(cat,t)=>c.reasons.push({cat,text:t}),warn:t=>c.warns.push(t),sug:o=>c.sugs.push(o)};
+ const I=c.inp;I.pains=I.pains||{};I.extra=I.extra||'none';
+ parseMemo(c);
+ const memo=I.memo||'',seed=I.seed||0;
+ // 1) 하고 싶은 운동 해석
+ const wants=new Set(I.wants||[]);
+ if(/러닝|달리기|조깅|뛰/.test(memo))wants.add('러닝');
+ if(/걷기|산책|워킹/.test(memo))wants.add('걷기');
+ if(/유산소|땀|살\s*빼|다이어트|체지방|뱃살/.test(memo))wants.add('유산소 위주');
+ if(/전신|살\s*빼|다이어트/.test(memo))wants.add('전신');
+ if(/가볍게|살살|쉬엄쉬엄|힘들|무리하기\s*싫/.test(memo))wants.add('가볍게');
+ const sp=[];
+ wants.forEach(w=>{(WANT_PARTS[w]||[]).forEach(p=>{if(!sp.includes(p))sp.push(p)})});
+ KW.forEach(([re,p])=>{
+  if(!re.test(memo))return;
+  if(p==='스트레칭'){wants.add('스트레칭');return}
+  if(p==='전신')return;
+  if(I.pains[p]&&/아프|불편|통증|쑤시|뻐근|결리|당기/.test(memo)&&!/(운동|강화|단련)/.test(memo))return;
+  if(!sp.includes(p))sp.push(p);
+ });
+ const cardioWanted=wants.has('러닝')||wants.has('걷기')||wants.has('유산소 위주');
+ // 2) 몸 상태
+ const eff=clamp(I.cond-(I.sleep==='bad'?1:0),1,5);
+ const condTxt=['','매우 낮은','낮은','보통인','좋은','아주 좋은'][eff];
+ const blocked=new Set(Object.entries(I.pains).filter(([a,l])=>l!=='약간').map(([a])=>a));
+ const mild=new Set(Object.entries(I.pains).filter(([a,l])=>l==='약간').map(([a])=>a));
+ const severeAreas=Object.entries(I.pains).filter(([a,l])=>l==='심함').map(([a])=>a);
+ const isBlocked=ex=>ex.loadOn.some(a=>blocked.has(a));
+ const isMild=ex=>ex.loadOn.some(a=>mild.has(a));
+ if(severeAreas.length)c.warn('통증이 심하면 오늘은 쉬고, 계속되면 전문의 진료를 권장합니다');
+ c.why('컨디션','컨디션 '+I.cond+'/5'+(I.sleep==='bad'?' + 수면 부족 → 강도 기준 '+eff+'단계':'')+' → '+['','회복 위주의 아주 가벼운','가볍고 짧은','무리 없는 보통','보통~조금 높은','조금 도전적인'][eff]+' 강도로 구성');
+ if(Object.keys(I.pains).length)c.why('통증',Object.entries(I.pains).map(([a,l])=>a+'('+l+')').join(', ')+' → '+(blocked.size?[...blocked].join('·')+'에 부담 주는 운동은 제외':'')+(mild.size?(blocked.size?', ':'')+[...mild].join('·')+'는 강도만 낮춤':''));
+ const gentle=eff<=1||severeAreas.length>0||wants.has('가볍게')||(wants.has('스트레칭')&&!sp.length&&!cardioWanted);
+ const T=I.avail*60;
+ const stIds=(tags,n)=>{
+  let cs=LIB.filter(e=>e.cat==='스트레칭'&&e.hold&&!isBlocked(e)).map((e,i)=>{let sc=e.targets.filter(t=>tags.has(t)).length;Object.keys(I.pains).forEach(a=>{if((PAIN_STRETCH[a]||[]).includes(e.id))sc+=5});return {e,sc,i}});
+  cs.sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
+  const out=cs.slice(0,n).map(x=>x.e.id);
+  ['hamstring_stretch','calf_stretch','hip_flexor_stretch','glute_stretch'].forEach(id=>{if(out.length<n&&!out.includes(id)&&!isBlocked(EX[id]))out.push(id)});
+  return out;
+ };
+ let usedTags=new Set();
+ if(gentle){
+  const walk=Math.max(180,Math.min(900,Math.round(T*0.3/30)*30));
+  c.steps.push(mkStep('easy_walk',{name:'가벼운 걷기',durationSec:walk,speedMin:4.5,speedMax:5,speed:4.8}));
+  sp.forEach(p=>(PART_MAP[p]||[]).forEach(t=>usedTags.add(t)));
+  const rest=T-walk,n=clamp(Math.round(rest/150),2,6);
+  const ids=stIds(usedTags,n);
+  if(!blocked.has('손목')&&!blocked.has('무릎')&&rest>=360){c.steps.push(mkStep('cat_cow',{sets:1,reps:8}))}
+  addStretch(c,ids,Math.max(120,rest-(c.steps.length>1?40:0)));
+  c.why('코치',(severeAreas.length?'통증이 심해 오늘은 회복 위주로: ':'오늘은 무리하지 않는 날: ')+'가벼운 걷기 후 스트레칭 '+ids.length+'가지로 몸을 풀어 주는 회복 코스예요');
+ }else{
+  const warm=T>=1800?300:180,cool=T>=1800?300:T>=1200?180:120;
+  let B=T-warm-cool-60;
+  let parts=sp.slice();
+  if(!parts.length){parts=['하체','코어/복근'];c.why('코치','특별히 원하는 부위가 없어서 하체와 코어를 균형 있게 넣었어요')}
+  if(wants.has('전신'))c.why('코치','전신 요청 → 하체·코어·가슴·등을 고루 넣고 유산소 비중을 높였어요');
+  let sShare=(sp.length&&cardioWanted)?.5:sp.length?.65:cardioWanted?.2:.5;
+  if(wants.has('전신'))sShare=Math.min(sShare,.5);
+  let blockLower=false;
+  if(I.extra==='lower'){blockLower=true;c.why('일정','오후·저녁 하체 운동 예정 → 하체 근력은 빼고 구성')}
+  if(I.extra==='cardio'){sShare=Math.min(.8,sShare+.15);c.why('일정','오후·저녁 유산소 예정 → 유산소 시간을 줄이고 근력 비중을 늘림')}
+  if(I.extra==='ball'){c.why('일정','구기종목 예정 → 하체·러닝 강도를 낮추고 마무리에 종아리 스트레칭')}
+  if(I.extra==='upper'){c.why('일정','오후·저녁 상체 운동 예정 → 상체 근력은 피하고 구성')}
+  if(B<420)sShare=0;
+  const tags=new Set();parts.forEach(p=>(PART_MAP[p]||[]).forEach(t=>tags.add(t)));
+  const sBudget=Math.round(B*sShare);
+  // 근력 후보
+  const cand=LIB.filter(e=>(e.cat==='하체'||e.cat==='코어'||e.cat==='상체')&&!(blockLower&&e.cat==='하체')&&!(I.extra==='upper'&&e.cat==='상체'))
+   .map((e,i)=>({e,i,sc:e.targets.reduce((a,t,k)=>a+(tags.has(t)?(k===0?3:1):0),0)})).filter(x=>x.sc>0);
+  const okc=cand.filter(x=>!isBlocked(x.e)).sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
+  const exclTop=cand.filter(x=>isBlocked(x.e)).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.e.name);
+  const picks=[],prim={};let left=sBudget;
+  if(sBudget>=240)okc.forEach(x=>{
+   if(picks.length>=6||left<90)return;
+   const e=x.e,p0=e.targets[0];if((prim[p0]||0)>=2)return;
+   const st=mkStep(e.id);let s=st.sets;
+   if(eff===3)s=Math.max(1,s-1);if(eff<=2)s=Math.max(1,s-2);if(isMild(e))s=Math.max(1,s-1);if(I.extra==='ball'&&e.cat==='하체')s=Math.max(1,s-1);
+   st.sets=s;let t=stepSec(st);
+   if(t>left+30&&st.sets>1){st.sets=1;t=stepSec(st)}
+   if(t>left+30)return;
+   picks.push(st);prim[p0]=(prim[p0]||0)+1;left-=t;
+  });
+  if(exclTop.length&&blocked.size)c.why('통증','아픈 부위 때문에 '+exclTop.join(', ')+'은(는) 빼고 안전한 운동으로 골랐어요');
+  // 유산소
+  const sSec=picks.reduce((a,s)=>a+stepSec(s),0),trans=picks.length?60:0;
+  let cSec=Math.max(0,Math.floor((T-warm-cool-trans-sSec)/30)*30);
+  const cs=[];
+  const runBy=RUN_BLOCK.filter(a=>blocked.has(a));
+  let wantRun=wants.has('러닝')||(!cardioWanted&&eff>=4&&!sp.length)||(wants.has('유산소 위주')&&!wants.has('걷기')&&eff>=4);
+  if(wants.has('걷기')&&!wants.has('러닝'))wantRun=false;
+  if(eff<3)wantRun=false;
+  if(wantRun&&runBy.length){c.why('통증','러닝은 '+runBy.join('·')+' 때문에 빼고 걷기로 대체했어요');wantRun=false}
+  if(wantRun&&I.extra==='ball'){c.why('일정','구기종목 예정 → 러닝 대신 빠른 걷기');wantRun=false}
+  let main='';
+  if(cSec>=180){
+   if(wantRun){
+    const cap=eff>=5?2400:eff===4?2100:1500,r=Math.min(cSec,cap),spd=eff>=5?6.8:eff===4?6.8:6.5;
+    const mk=(sec,a,b,s)=>{const x=mkStep('treadmill_run',{name:'러닝',durationSec:sec,speedMin:a,speedMax:b,speed:s});if(mild.size&&mild.has('무릎'))shiftSpeed(x,-.5);else if([...mild].some(a=>RUN_BLOCK.includes(a)))shiftSpeed(x,-.5);return x};
+    if(eff>=5&&r>=1500){cs.push(mk(r-600,6.5,7,spd));cs.push(mk(600,7,7.5,7.2))}else cs.push(mk(r,6.5,7,spd));
+    if(cSec-r>=180)cs.push(mkStep('treadmill_fastwalk',{name:'빠른 걷기',durationSec:Math.round((cSec-r)/30)*30,speedMin:5.5,speedMax:6,speed:5.5}));
+    main='러닝';c.why('코치','러닝'+(eff>=5&&r>=1500?'(마지막 10분은 조금 빠르게)':'')+': 컨디션 '+condTxt+' 상태에 맞춰 '+spd.toFixed(1)+' km/h로 시작');
+   }else{
+    const lowerFocus=parts.includes('엉덩이')||parts.includes('하체');
+    const sec=Math.round(cSec/30)*30;
+    if(eff<=2||I.extra==='ball'&&eff<4){cs.push(mkStep('treadmill_walk',{name:'걷기',durationSec:sec,speedMin:5,speedMax:5.5,speed:5}));main='걷기'}
+    else if(lowerFocus&&!blocked.has('종아리')&&!blocked.has('발목')){cs.push(mkStep('incline_walk',{name:'경사 걷기',durationSec:sec,speedMin:5,speedMax:5,speed:eff>=4?5:4.5,incline:eff>=4?5:4}));main='경사 걷기';c.why('코치','엉덩이·하체 자극을 위해 경사 걷기로 구성')}
+    else{cs.push(mkStep('treadmill_fastwalk',{name:'빠른 걷기',durationSec:sec,speedMin:5.5,speedMax:6,speed:eff>=4?5.8:5.5}));main='빠른 걷기'}
+    if(!wants.has('걷기')&&runBy.length===0&&!cardioWanted)c.why('코치','오늘은 '+main+'로 유산소를 채웠어요');
+   }
+  }
+  c.steps.push(mkStep('treadmill_walk',{name:'워밍업 걷기',durationSec:warm,speedMin:5,speedMax:5.5,speed:5.3}));
+  cs.forEach(s=>c.steps.push(s));
+  picks.forEach(s=>c.steps.push(s));
+  if(picks.length)c.why('코치','근력: '+picks.map(s=>s.name).join(' → ')+' (요청 부위: '+parts.slice(0,3).join('·')+')');
+  else if(sBudget>=240)c.why('코치','근력 운동은 안전한 후보가 없어 이번엔 뺐어요');
+  picks.forEach(s=>EX[s.exerciseId].targets.forEach(t=>usedTags.add(t)));usedTags.add('종아리');usedTags.add('햄스트링');
+  const n=cool>=300?4:cool>=180?3:2;
+  const ids=stIds(usedTags,n);
+  if(I.extra==='ball'&&!ids.includes('calf_stretch'))ids[ids.length-1]='calf_stretch';
+  addStretch(c,ids,cool);
+  c.why('코치','마무리 스트레칭: '+ids.map(i=>EX[i].name.replace(/ 스트레칭| \(.*\)/g,'')).join(', '));
+ }
+ c.sugs=[];
+ fitTime(c);c.sugs=[];
+ const sec=planSec(c.steps);
+ // 이름 · 설명
+ const spShort=(()=>{const a=[];if(gentle)return '가벼운 회복';(sp.length?sp:['하체','코어']).slice(0,2).forEach(p=>a.push(p.replace('/복근','')));const m=c.steps.find(s=>s.type==='cardio'&&s.name!=='워밍업 걷기');return a.join('+')+(m?' + '+(m.exerciseId==='treadmill_run'?'러닝':m.name):'')})();
+ const name='코치 · '+spShort+' ('+Math.round(sec/60)+'분)';
+ const kinds={};expand(c.steps).forEach(s=>{const k=kindOf(s);kinds[k]=(kinds[k]||0)+stepSec(s)});
+ const msg='컨디션이 '+condTxt+' 상태'+(I.sleep==='bad'?'(수면 부족 반영)':'')+'예요. '+(blocked.size?[...blocked].join('·')+' 부위가 불편해서 그쪽에 부담 가는 운동은 뺐고, ':'')+'가능 시간 '+I.avail+'분 기준으로 총 약 '+Math.round(sec/60)+'분짜리 코스를 짰어요. '+(gentle?'오늘은 몸을 풀어 주는 데 집중해요.':'워밍업으로 시작해서 '+(c.steps.some(s=>s.type==='cardio'&&s.name!=='워밍업 걷기')?'유산소, ':'')+(c.steps.some(isStr)?'근력, ':'')+'마무리 스트레칭 순서예요.');
+ return {steps:c.steps,reasons:c.reasons,warns:c.warns,inp:I,severe:severeAreas.length>0,afterSec:sec,name,msg};
+}
+function newCoach(){return {cond:4,avail:45,pains:clone(S.painAreas),sleep:'ok',extra:'none',wants:[],memo:'',seed:0}}
+A.openCoach=()=>{closeModal();if(!UI.coach)UI.coach=newCoach();UI.view='coach';UI.tab='today';render()};
+function viewCoach(){
+ const c=UI.coach;
+ let h='<div class="hdr"><div><h2>AI 운동 코치</h2><div class="sub">앱 안에서 계산해요 · 입력한 내용은 밖으로 나가지 않아요</div></div><button class="btn sm" data-act="coachBack">닫기</button></div>';
+ h+='<div class="card"><h4>오늘 컨디션</h4><div class="emo" style="margin-top:8px">'+EMO.map((e,i)=>'<button class="'+(c.cond===i+1?'on':'')+'" data-act="kSet" data-k="cond" data-v="'+(i+1)+'" aria-label="컨디션 '+(i+1)+'">'+e+'</button>').join('')+'</div></div>';
+ h+='<div class="card"><h4>오늘 가능한 시간: <span id="kavailv">'+c.avail+'</span>분</h4><input type="range" min="15" max="90" step="5" value="'+c.avail+'" data-inp="kavail" aria-label="가능한 시간"><div class="row sub"><span>15분</span><span class="sp"></span><span>90분</span></div></div>';
+ h+='<div class="card"><h4>하고 싶은 운동 (여러 개 선택)</h4><div class="chips" style="margin-top:8px">'+COACH_WANTS.map(w=>'<span class="chip '+(c.wants.includes(w)?'on':'')+'" data-act="kWant" data-w="'+w+'">'+w+'</span>').join('')+'</div><div class="sub" style="margin-top:6px">아무것도 안 고르면 코치가 컨디션에 맞춰 알아서 정해요.</div></div>';
+ h+='<div class="card"><h4>아픈 부위</h4><div class="chips" style="margin-top:8px">'+PAINS.map(a=>'<span class="chip '+(c.pains[a]?'on':'')+'" data-act="kPain" data-a="'+a+'">'+a+'</span>').join('')+'</div>'+
+  Object.keys(c.pains).map(a=>'<div class="row" style="margin-top:10px"><b class="sp">'+a+' 통증</b><div class="seg3">'+LEVELS.map(l=>'<span class="chip '+(c.pains[a]===l?'on':'')+'" data-act="kLvl" data-a="'+a+'" data-l="'+l+'">'+l+'</span>').join('')+'</div></div>').join('')+'</div>';
+ h+='<div class="card"><h4>오늘 추가 운동 일정</h4><div class="chips" style="margin-top:8px">'+EXTRA.map(([k,l])=>'<span class="chip '+(c.extra===k?'on':'')+'" data-act="kSet" data-k="extra" data-v="'+k+'">'+l+'</span>').join('')+'</div><h4 style="margin-top:12px">수면</h4><div class="chips" style="margin-top:8px"><span class="chip '+(c.sleep==='ok'?'on':'')+'" data-act="kSet" data-k="sleep" data-v="ok">충분</span><span class="chip '+(c.sleep==='bad'?'on':'')+'" data-act="kSet" data-k="sleep" data-v="bad">부족</span></div></div>';
+ h+='<div class="card"><h4>코치에게 하고 싶은 말</h4><textarea data-inp="kmemo" placeholder="예: 엉덩이 운동 위주로 하고 싶어, 오른쪽 무릎이 약간 불편해, 땀 좀 빼고 싶어, 30분밖에 없어">'+esc(c.memo)+'</textarea></div>';
+ h+='<div class="cta"><div class="in"><button class="btn pri big" data-act="kGo">코스 짜 주세요</button></div></div>';
+ return h;
+}
+A.coachBack=()=>{UI.view=null;render()};
+A.kSet=d=>{UI.coach[d.k]=isNaN(+d.v)?d.v:+d.v;render()};
+A.kWant=d=>{const w=UI.coach.wants,i=w.indexOf(d.w);if(i>=0)w.splice(i,1);else w.push(d.w);render()};
+A.kPain=d=>{const p=UI.coach.pains;if(p[d.a])delete p[d.a];else p[d.a]='중간';render()};
+A.kLvl=d=>{UI.coach.pains[d.a]=d.l;render()};
+A.kGo=()=>{
+ const res=planCourse(UI.coach);
+ S.painAreas=clone(res.inp.pains);save();
+ UI.coachRes=res;UI.view='coachRes';render();
+};
+A.kAgain=()=>{UI.coach.seed=(UI.coach.seed||0)+1;A.kGo()};
+function viewCoachRes(){
+ const r=UI.coachRes;
+ let h='<div class="hdr"><div><h2>오늘의 코스</h2><div class="sub">'+esc(r.name)+'</div></div><button class="btn sm" data-act="kEdit">입력 수정</button></div>';
+ r.warns.forEach(w=>{h+='<div class="alert bad">'+esc(w)+(r.severe&&w.indexOf('전문의')>=0?'<div style="margin-top:8px"><button class="btn bad" data-act="restLog">오늘 휴식으로 기록</button></div>':'')+'</div>'});
+ h+='<div class="card" style="border-color:var(--acc)"><b>코치 한마디</b><div style="margin-top:6px">'+esc(r.msg)+'</div></div>';
+ h+='<div class="card"><h3 style="margin-bottom:8px">타임라인</h3>'+tlHtml(r.steps)+'</div>'+sumHtml(r.steps)+'<h3 style="margin:6px 0 8px">단계</h3>'+cardsHtml(r.steps);
+ h+='<details class="card"><summary>왜 이렇게 짰나요? ('+r.reasons.length+')</summary>'+r.reasons.map(x=>'<div class="why"><span class="tag">'+esc(x.cat)+'</span>'+esc(x.text)+'</div>').join('')+'</details>';
+ h+='<div style="display:grid;gap:8px;margin-bottom:12px"><button class="btn big" data-act="kApplyOnly">오늘 루틴으로 적용만 하기</button><button class="btn big" data-act="kSave">내 코스로 저장 (루틴 추가)</button></div>';
+ h+='<div class="cta"><div class="in"><button class="btn big" data-act="kAgain">다른 구성으로</button><button class="btn pri big" data-act="kStart">이 코스로 시작</button></div></div>';
+ return h;
+}
+A.kEdit=()=>{UI.view='coach';render()};
+function applyCoach(){
+ const r=UI.coachRes;
+ S.today={date:T(),steps:clone(r.steps),orig:clone(r.steps),reasons:r.reasons.concat([{cat:'코치',text:r.msg}]),input:r.inp,name:r.name,kind:'coach'};
+ save();
+}
+A.kApplyOnly=()=>{applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;toast('오늘 루틴으로 적용했어요');render()};
+A.kStart=()=>{applyCoach();UI.view=null;UI.tab='today';UI.previewDow=null;startRun(clone(S.today.steps))};
+A.kSave=d=>{
+ const r=UI.coachRes,nm=(($('#kc-name')||{}).value)||UI.saveName||r.name;UI.saveName=nm;
+ const day=UI.saveDay;
+ openModal('<h3>내 코스로 저장</h3><label class="f">코스 이름</label><input id="kc-name" type="text" value="'+esc(nm)+'"><label class="f">요일 루틴으로도 지정 (선택)</label><div class="chips">'+ORDER.map(x=>'<span class="chip '+(day===x?'on':'')+'" data-act="kDay" data-d="'+x+'">'+DAYS[x]+'</span>').join('')+'</div>'+(day!=null?'<div class="alert warn" style="margin-top:10px">'+DAYS[day]+'요일 루틴("'+esc(S.routines[day].name)+'")이 이 코스로 바뀝니다.</div>':'<div class="sub" style="margin-top:6px">요일을 고르지 않으면 "내 코스" 목록에만 저장돼요. 홈의 "루틴 선택"에서 언제든 고를 수 있어요.</div>')+'<div class="row" style="margin-top:14px"><button class="btn sp" data-act="mclose">취소</button><button class="btn pri sp" data-act="kSaveGo">저장</button></div>');
+};
+A.kDay=d=>{const n=+d.d;UI.saveDay=UI.saveDay===n?null:n;A.kSave()};
+A.kSaveGo=()=>{
+ const r=UI.coachRes,nm=(($('#kc-name')||{}).value||'').trim()||r.name,day=UI.saveDay;
+ S.courses.push({id:uid(),name:nm,steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()})),created:T(),isRestDay:false,optionalSteps:[]});
+ if(day!=null)S.routines[day]={id:'r'+day,name:nm,dayOfWeek:day,isRestDay:false,optionalSteps:[],steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()}))};
+ UI.saveDay=null;UI.saveName=null;save();closeModal();toast(day!=null?'내 코스로 저장하고 '+DAYS[day]+'요일 루틴으로 지정했어요':'내 코스에 저장했어요');render();
+};
+/* ---------- 루틴 선택 ---------- */
+function pickApply(r,label){
+ if(!r.steps.length){toast('이 루틴은 휴식이에요. 운동 단계가 없어요');return}
+ S.today={date:T(),steps:clone(r.steps).map(s=>Object.assign(s,{id:uid()})),orig:null,reasons:[{cat:'선택',text:label+': '+r.name}],input:null,name:r.name,kind:'pick'};
+ S.today.orig=clone(S.today.steps);
+ save();closeModal();UI.view=null;UI.tab='today';UI.previewDow=null;toast('"'+r.name+'" 루틴을 오늘 운동으로 선택했어요');render();
+}
+A.pickRoutine=()=>{
+ const row=(k,name,sub)=>'<div class="scard" style="border-left-color:var(--acc);cursor:pointer" data-act="pickGo" data-k="'+k+'"><div class="sp"><div class="tt">'+esc(name)+'</div><div class="dt">'+esc(sub)+'</div></div></div>';
+ let h='<div class="row"><h3 class="sp">오늘 할 루틴 선택</h3><button class="btn sm" data-act="mclose">닫기</button></div><div class="sub" style="margin:6px 0 10px">고른 루틴이 오늘의 운동이 돼요. 시작 전에 컨디션 반영도 할 수 있어요.</div>';
+ h+='<h4 style="margin:8px 0">요일 루틴</h4>'+ORDER.map(d=>{const r=S.routines[d];return row('d:'+d,DAYS[d]+'요일 · '+r.name,r.steps.length?Math.round(planSec(r.steps)/60)+'분 · '+r.steps.length+'단계':'휴식')}).join('');
+ h+='<h4 style="margin:12px 0 8px">내 코스</h4>'+(S.courses.length?S.courses.map(c=>row('c:'+c.id,c.name,Math.round(planSec(c.steps)/60)+'분 · '+c.steps.length+'단계 · 저장 '+c.created)).join(''):'<div class="sub">아직 없어요. AI 코치가 짜 준 코스를 "내 코스로 저장"하면 여기에 쌓여요.</div>');
+ openModal(h);
+};
+A.pickGo=d=>{
+ const [t,id]=[d.k.slice(0,1),d.k.slice(2)];
+ const r=t==='d'?S.routines[+id]:S.courses.find(x=>x.id===id);
+ if(r)pickApply(r,t==='d'?DAYS[+id]+'요일 루틴':'내 코스');
+};
 
 /* =====================================================================
    14. 운동 진행 (Date.now 기준 타이머)
@@ -1258,7 +1494,7 @@ async function getWake(){
  if(RUN&&RUN.sig)updateRun();
 }
 function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
-function routineTitle(){const r=S.routines[todayDow()];return (todayDate()&&todayDate().reasons&&todayDate().reasons.length?r.name+' (조정)':r.name)}
+function routineTitle(){const r=S.routines[todayDow()];const tt=todayDate();if(tt&&tt.name)return tt.name+(tt.kind==='adjust'?' (조정)':'');return (todayDate()&&todayDate().reasons&&todayDate().reasons.length?r.name+' (조정)':r.name)}
 function startRun(steps){
  const plan=expand(steps).map(s=>clone(s)),t=todayDate();
  RUN={plan,idx:0,ph:null,phStart:0,startTs:Date.now(),pausedMs:0,pausedAt:null,last:0,warned:false,wakeOk:null,
@@ -1380,7 +1616,10 @@ document.addEventListener('click',e=>{
  if(f){try{f(b.dataset,b,e)}catch(err){console.error(err);toast('오류: '+err.message)}}
 });
 document.addEventListener('input',e=>{
- const t=e.target;if(!t.dataset||!UI.cond)return;
+ const t=e.target;if(!t.dataset)return;
+ if(t.dataset.inp==='kavail'&&UI.coach){UI.coach.avail=+t.value;const v=$('#kavailv');if(v)v.textContent=t.value;return}
+ if(t.dataset.inp==='kmemo'&&UI.coach){UI.coach.memo=t.value;return}
+ if(!UI.cond)return;
  if(t.dataset.inp==='avail'){UI.cond.avail=+t.value;const v=$('#availv');if(v)v.textContent=t.value}
  else if(t.dataset.inp==='memo')UI.cond.memo=t.value;
 });
