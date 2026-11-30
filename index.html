@@ -296,6 +296,42 @@ const STAIRX='<g stroke="var(--sub)" stroke-width="3" fill="none" stroke-linecap
 POSES.stairA=PZ([60,14,60,25,58,53,70,42,78,40,69,43,77,41,70,66,68,80,57,72,54,91],{x:STAIRX,nf:1,st:1});
 POSES.stairM=PZ([60,14,60,25,58,54,70,42,78,40,69,43,77,41,62,72,60,86,60,72,58,86],{x:STAIRX,nf:1,st:1});
 POSES.stairB=mirP(POSES.stairA);
+function wtDraw(p,HA,HB,Pv){
+ let w='';const W=q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="1.5"/>';
+ if(p.cb)w+='<line x1="'+HA[0]+'" y1="-4" x2="'+HA[0]+'" y2="'+HA[1]+'" stroke="var(--sub)" stroke-width="2"/>';
+ if(p.wt){w+=W(HA);if(p.wt!=='A')w+=W(HB)}
+ if(p.wp)w+='<circle cx="'+Pv[0]+'" cy="'+(Pv[1]-4)+'" r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="1.5"/>';
+ return w;
+}
+const BENCHX='<rect x="14" y="77" width="82" height="5" rx="2" fill="var(--line)"/><rect x="20" y="82" width="4" height="10" fill="var(--line)"/><rect x="86" y="82" width="4" height="10" fill="var(--line)"/>';
+const BARX='<line x1="26" y1="2" x2="92" y2="2" stroke="var(--sub)" stroke-width="3" stroke-linecap="round"/><line x1="26" y1="2" x2="26" y2="10" stroke="var(--sub)" stroke-width="3"/><line x1="92" y1="2" x2="92" y2="10" stroke="var(--sub)" stroke-width="3"/>';
+const SEATX='<rect x="28" y="76" width="40" height="5" rx="2" fill="var(--line)"/><rect x="30" y="81" width="4" height="11" fill="var(--line)"/><rect x="26" y="40" width="5" height="38" rx="2" fill="var(--line)"/>';
+const L0=[60,74,61,91,59,74,59,91];
+POSES.curlA=PZ([60,16,60,27,60,55,58,41,58,54,62,41,62,54].concat(L0),{wt:1});
+POSES.curlB=PZ([60,16,60,27,60,55,58,42,68,31,62,42,72,32].concat(L0),{wt:1});
+POSES.rowA=PZ([78,40,68,44,42,56,68,58,68,72,62,54,56,66,50,74,54,91,52,74,56,91],{wt:'A'});
+POSES.rowB=PZ([78,40,68,44,42,56,54,48,62,56,62,54,56,66,50,74,54,91,52,74,56,91],{wt:'A'});
+POSES.chestA=PZ([21,73,30,74,62,74,30,58,30,44,31,58,31,44,76,60,86,76,77,61,87,76],{nf:1,wt:1,x:BENCHX});
+POSES.chestB=PZ([21,73,30,74,62,74,38,76,30,68,39,77,31,69,76,60,86,76,77,61,87,76],{nf:1,wt:1,x:BENCHX});
+POSES.rdlA=Object.assign({},POSES.stand,{wt:1});
+POSES.rdlB=Object.assign({},POSES.hinge,{wt:1});
+POSES.pullA=PZ([58,18,58,28,58,54,58,15,58,2,60,15,60,2,58,70,56,86,60,70,58,86],{nf:1,x:BARX});
+POSES.pullB=PZ([58,8,58,18,58,44,66,20,58,2,67,21,60,2,56,58,54,74,58,58,56,74],{nf:1,x:BARX});
+POSES.latA=PZ([46,34,46,45,48,73,54,28,60,10,55,29,61,11,70,70,72,90,69,71,71,91],{nf:1,cb:1,wt:1,x:SEATX});
+POSES.latB=PZ([46,34,46,45,48,73,44,58,56,44,45,59,57,45,70,70,72,90,69,71,71,91],{nf:1,cb:1,wt:1,x:SEATX});
+POSES.gobA=PZ([60,16,60,27,60,55,62,44,66,38,61,44,65,39].concat(L0),{wt:1});
+POSES.gobB=PZ([60,34,54,44,40,66,60,54,66,46,61,55,67,47,66,68,60,91,68,69,62,91],{wt:1});
+POSES.kickA=PZ([78,40,68,44,42,56,54,50,54,64,62,54,60,66,50,74,54,91,52,74,56,91],{wt:'A'});
+POSES.kickB=PZ([78,40,68,44,42,56,54,50,39,50,62,54,60,66,50,74,54,91,52,74,56,91],{wt:'A'});
+POSES.dbLungeA=Object.assign({},POSES.standHip,{wt:1});
+POSES.dbLungeB=Object.assign({},POSES.lungeEnd,{wt:1});
+POSES.hipA=Object.assign({},POSES.supine,{wp:1});
+POSES.hipB=Object.assign({},POSES.bridge,{wp:1});
+POSES.jumpUp=PZ([60,7,60,18,60,46,66,31,70,19,65,32,69,20,60,65,61,82,59,65,59,82]);
+POSES.legExtA=PZ([44,31,44,42,46,70,50,58,56,70,51,59,57,71,66,70,68,90,67,71,69,91],{nf:1,x:SEATX});
+POSES.legExtB=PZ([44,31,44,42,46,70,50,58,56,70,51,59,57,71,66,70,88,72,67,71,89,73],{nf:1,x:SEATX});
+POSES.frontA=Object.assign({},POSES.stand,{wt:1});
+POSES.frontB=Object.assign({},POSES.armsFwd,{wt:1});
 function drawPose(p){
  const a=p.a,pt=i=>[a[i*2],a[i*2+1]];
  const [H,N,Pv,EA,HA,EB,HB,KA,FA,KB,FB]=[0,1,2,3,4,5,6,7,8,9,10].map(pt);
@@ -306,7 +342,7 @@ function drawPose(p){
   torso=`<path d="M${N[0]},${N[1]} Q${mx+nx*p.b},${my+ny*p.b} ${Pv[0]},${Pv[1]}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`}
  else torso=L([N,Pv]);
  return L([N,EB,HB],1)+L([Pv,KB,FB],1)+foot(FB,1)+torso+L([Pv,KA,FA])+foot(FA)+L([N,EA,HA])+
-  `<line x1="${N[0]}" y1="${N[1]}" x2="${H[0]}" y2="${H[1]}" stroke="currentColor" stroke-width="4"/><circle cx="${H[0]}" cy="${H[1]}" r="7.5" fill="var(--card)" stroke="currentColor" stroke-width="4"/>`;
+  `<line x1="${N[0]}" y1="${N[1]}" x2="${H[0]}" y2="${H[1]}" stroke="currentColor" stroke-width="4"/><circle cx="${H[0]}" cy="${H[1]}" r="7.5" fill="var(--card)" stroke="currentColor" stroke-width="4"/>`+wtDraw(p,HA,HB,Pv);
 }
 function panel(p,ox){
  return `<g transform="translate(${ox},0)">`+(p.w?`<line x1="${p.w}" y1="-4" x2="${p.w}" y2="92" stroke="var(--line)" stroke-width="5"/>`:'')+
@@ -328,6 +364,7 @@ const ANIM={
  incline_walk:{k:['inclA','inclM1','inclB','inclM2'],T:1.1,m:'cyc',lin:1,bv:34},
  treadmill_run:{k:['runA','runM1','runB','runM2'],T:.62,m:'cyc',lin:1,bv:90},
  knee_up:{k:['stand','kneeUp','stand','kneeUpM'],T:2,m:'cyc'},
+ jump_squat:{k:['squatDown','jumpUp'],T:1.3,m:'cyc'},
  bike:{k:['bike0','bike1','bike2','bike3','bike4','bike5','bike6','bike7'],T:.9,m:'cyc',lin:1,bv:420,bm:360},
  jump_rope:{k:['ropeA','ropeB'],T:.55,m:'cyc',bv:90},
  stair_climber:{k:['stairA','stairM','stairB','stairM'],T:1.4,m:'cyc',lin:1},
@@ -342,7 +379,7 @@ function animOf(ex){
 const smo=x=>x*x*(3-2*x);
 function lerpPose(A,B,f){
  const L=(x,y)=>x+(y-x)*f;
- return {a:A.a.map((v,i)=>L(v,B.a[i])),x:A.x,w:A.w,st:A.st,nf:f<.5?A.nf:B.nf,b:L(A.b||0,B.b||0),r:L(A.r||0,B.r||0)};
+ return {a:A.a.map((v,i)=>L(v,B.a[i])),x:A.x,w:A.w,st:A.st,wt:A.wt,wp:A.wp,cb:A.cb,nf:f<.5?A.nf:B.nf,b:L(A.b||0,B.b||0),r:L(A.r||0,B.r||0)};
 }
 function poseAt(an,now){
  const ks=an.k.map(k=>POSES[k]),ph=((now/1000)/an.T)%1;
@@ -399,6 +436,12 @@ E('wall_squat','월 스쿼트','하체',['대퇴사두','둔근','하체'],4.0,1
 E('step_up','스텝업','하체',['대퇴사두','둔근','하체'],5.0,3,true,['stepA','stepB'],[2,10],['무릎','허벅지 앞','발목'],{steps:['낮고 튼튼한 계단이나 발판 앞에 서세요.','한 발 전체를 올리고 그 발로 밀어 올라가세요.','위에서 몸을 곧게 세우고 반대 무릎을 올리세요.','천천히 내려오세요. 반대쪽도 같은 횟수 하세요.'],breathing:'올라가며 내쉬고 내려오며 들이쉬세요.',mistakes:['아래 발로 반동을 줌','무릎이 안쪽으로 모임'],cautions:['미끄럽지 않은 발판을 쓰세요.'],easier:'낮은 발판',harder:'물병 들고 하기'});
 E('donkey_kick','당나귀 차기 (힙 킥백)','하체',['둔근','햄스트링','하체'],3.5,3,true,['quad','donkeyEnd'],[2,12],['손목','허리'],{steps:['네발 자세에서 손은 어깨 아래, 무릎은 골반 아래에 두세요.','한쪽 무릎을 90도로 굽힌 채 발바닥이 천장을 향하게 올리세요.','엉덩이 근육을 쥐어짜며 허벅지가 몸통과 수평이 되면 멈추세요.','천천히 내려오고 반대쪽도 반복하세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['허리를 과하게 꺾음','골반이 옆으로 열림'],cautions:['손목이 아프면 주먹 쥐고 하거나 팔꿈치로 하세요.'],easier:'범위를 작게',harder:'2초 멈춤 추가'});
 E('hip_hinge','힙 힌지 (굿모닝)','하체',['햄스트링','둔근','허리','하체'],4.0,3,false,['stand','hinge'],[3,12],['허리','허벅지 뒤'],{steps:['발을 골반 너비로 벌리고 무릎은 살짝만 굽히세요.','손을 가슴이나 허벅지에 두고 엉덩이를 뒤로 보내세요.','등은 곧게 편 채 상체를 수평 가까이 숙이세요.','엉덩이로 바닥을 밀며 일어나세요.'],breathing:'숙이며 들이쉬고 올라오며 내쉬세요.',mistakes:['등이 둥글게 말림','무릎을 많이 굽혀 스쿼트가 됨'],cautions:['허리에 통증이 있으면 하지 마세요.'],easier:'숙이는 각도를 작게',harder:'물병을 들고 하기'});
+E('goblet_squat','고블릿 스쿼트','하체',['대퇴사두','둔근','햄스트링','코어'],5,3,false,['gobA','gobB'],[3,12],['무릎','허리'],{equip:'덤벨',steps:['덤벨 하나를 두 손으로 가슴 앞에 세워 잡으세요.','발은 어깨너비보다 약간 넓게, 발끝은 살짝 바깥으로 두세요.','가슴을 펴고 엉덩이를 뒤로 보내며 앉으세요.','발바닥으로 바닥을 밀며 일어나 엉덩이에 힘을 주세요.'],breathing:'내려갈 때 들이쉬고 올라오며 내쉬세요.',mistakes:['무릎이 안쪽으로 모임','덤벨이 가슴에서 멀어지고 상체가 숙여짐'],cautions:['허리가 말리면 깊이를 줄이세요.','무릎이 아프면 얕게 앉거나 중단하세요.'],easier:'덤벨 없이 맨몸 스쿼트로 하기',harder:'더 무거운 덤벨 또는 내려가서 2초 멈추기'});
+E('db_lunge','덤벨 런지','하체',['대퇴사두','둔근','햄스트링'],5,3.5,true,['dbLungeA','dbLungeB'],[3,8],['무릎','고관절'],{equip:'덤벨',steps:['양손에 덤벨을 들고 팔은 몸 옆에 늘어뜨리세요.','한 발을 뒤로 크게 내딛고 뒷무릎을 바닥 가까이 내리세요.','앞무릎이 발끝을 넘지 않게 상체는 곧게 세우세요.','앞발로 바닥을 밀며 시작 자세로 돌아오세요.'],breathing:'내려갈 때 들이쉬고 올라오며 내쉬세요.',mistakes:['앞무릎이 안쪽으로 무너짐','보폭이 너무 짧음'],cautions:['균형이 불안하면 벽이나 의자를 잡고 하세요.','무릎이 아프면 맨몸으로 줄이세요.'],easier:'덤벨 없이 하거나 보폭을 줄이기',harder:'더 무거운 덤벨 또는 걸으면서 하기'});
+E('rdl','루마니안 데드리프트','하체',['햄스트링','둔근','허리'],5,3,false,['rdlA','rdlB'],[3,10],['허리','허벅지 뒤'],{equip:'덤벨 또는 바벨',steps:['덤벨을 허벅지 앞에 들고 발은 골반 너비로 서세요.','무릎은 살짝만 굽히고 엉덩이를 뒤로 빼며 상체를 숙이세요.','덤벨은 다리를 따라 정강이 중간까지 내리세요. 허리는 곧게 유지하세요.','엉덩이를 앞으로 밀며 일어서세요.'],breathing:'내려갈 때 들이쉬고 올라오며 내쉬세요.',mistakes:['허리가 둥글게 말림','무릎을 많이 굽혀 스쿼트처럼 함'],cautions:['허리가 아프면 가벼운 무게로 범위를 줄이세요.','처음엔 맨몸으로 자세를 익히세요.'],easier:'덤벨 없이 힙 힌지로 연습하기',harder:'무게를 올리거나 한 다리로 하기'});
+E('hip_thrust','힙 쓰러스트','하체',['둔근','햄스트링'],4.5,3,false,['hipA','hipB'],[3,12],['고관절','허리'],{equip:'덤벨',steps:['등 윗부분을 바닥이나 벤치에 대고 무릎을 굽혀 눕습니다.','덤벨을 골반 위에 올리고 손으로 잡으세요.','엉덩이에 힘을 주어 골반을 천장으로 밀어 올리세요.','맨 위에서 1초 멈추고 천천히 내려오세요.'],breathing:'올릴 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['허리가 과하게 꺾임','발이 너무 멀어 햄스트링에만 힘이 들어감'],cautions:['허리가 아프면 가벼운 무게로 하세요.','목에 힘이 들어가면 시선을 천장에 두세요.'],easier:'덤벨 없이 글루트 브릿지로 하기',harder:'무게를 올리거나 한 다리로 하기'});
+E('jump_squat','점프 스쿼트','하체',['대퇴사두','둔근','종아리','심폐'],7,2.5,false,['squatDown','jumpUp'],[3,10],['무릎','발목','종아리'],{skipCoach:1,steps:['발은 어깨너비로 서고 스쿼트 자세로 내려가세요.','발바닥으로 바닥을 힘차게 밀며 위로 점프하세요.','발끝부터 부드럽게 착지하며 무릎을 굽혀 충격을 흡수하세요.','바로 다음 스쿼트로 이어가세요.'],breathing:'점프할 때 내쉬고 착지하며 들이쉬세요.',mistakes:['착지할 때 무릎이 안쪽으로 모임','쿵 소리 나게 착지'],cautions:['무릎·발목이 아프면 하지 마세요.','층간소음과 바닥 미끄러움에 주의하세요.'],easier:'점프 없이 빠르게 일어서는 스쿼트',harder:'점프를 높게 하거나 팔 스윙 추가'});
+E('leg_ext','레그 익스텐션','하체',['대퇴사두'],3.5,3,false,['legExtA','legExtB'],[3,12],['무릎'],{equip:'머신',steps:['등받이에 엉덩이를 붙이고 무릎 위치를 기구 축에 맞추세요.','발목 패드를 정강이 아래쪽에 맞추세요.','허벅지 앞에 힘을 주며 다리를 쭉 펴세요.','맨 위에서 1초 멈추고 천천히 내려오세요.'],breathing:'펼 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['반동으로 던지듯 올림','너무 무거운 무게'],cautions:['무릎이 아프면 무게를 낮추거나 중단하세요.'],easier:'무게를 낮추고 범위를 줄이기',harder:'맨 위에서 2초 멈추기'});
 /* --- 코어 --- */
 E('bird_dog','버드독','코어',['코어','복근','허리','둔근'],3.0,4,true,['quad','birdEnd'],[2,8],['손목'],{steps:['네발 자세에서 손은 어깨 아래, 무릎은 골반 아래에 두세요.','한쪽 팔과 반대쪽 다리를 동시에 뻗으세요.','몸통이 흔들리지 않게 배에 힘을 주세요.','2초 유지 후 돌아오고 반대쪽도 반복하세요.'],breathing:'뻗으며 내쉬고 돌아오며 들이쉬세요.',mistakes:['허리가 꺾이거나 골반이 돌아감','팔다리를 너무 높이 듦'],cautions:['손목이 불편하면 주먹으로 하세요.'],easier:'팔만 또는 다리만 뻗기',harder:'팔꿈치와 무릎을 모았다가 뻗기'});
 E('dead_bug','데드버그','코어',['코어','복근','허리'],3.0,4,true,['bugA','bugB'],[2,8],[],{steps:['누워서 팔은 천장으로, 무릎은 90도로 들어 올리세요.','허리를 바닥에 붙인 채 한쪽 팔과 반대쪽 다리를 천천히 펴세요.','허리가 뜨지 않는 범위까지만 내리세요.','돌아오고 반대쪽도 반복하세요.'],breathing:'펴며 내쉬고 돌아오며 들이쉬세요.',mistakes:['허리가 바닥에서 뜸','너무 빠르게 움직임'],cautions:['목에 힘이 들어가면 머리를 베개에 두세요.'],easier:'다리만 바닥 가까이 내렸다 올리기',harder:'발목에 가벼운 무게 추가'});
@@ -415,6 +458,14 @@ E('wall_pushup','벽 푸시업','상체',['가슴','어깨','팔'],3.0,3,false,[
 E('tricep_dip','의자 딥스','상체',['팔','어깨','가슴'],3.5,3,false,['dipA','dipB'],[3,10],['어깨','손목'],{steps:['튼튼한 의자 끝을 두 손으로 잡고 엉덩이를 앞으로 빼세요.','팔꿈치를 뒤로 굽혀 몸을 아래로 내리세요.','어깨가 팔꿈치보다 낮아지지 않는 범위까지만 내리세요.','팔을 펴며 올라오세요.'],breathing:'내려가며 들이쉬고 올라오며 내쉬세요.',mistakes:['어깨가 귀로 올라감','너무 깊이 내려감'],cautions:['어깨가 불편하면 하지 마세요. 의자는 벽에 붙여 고정하세요.'],easier:'무릎을 더 굽히기',harder:'다리를 펴기'});
 E('arm_circle','팔 돌리기','상체',['어깨','팔'],2.5,2,false,['armsFwd','armsUp'],[2,15],['어깨'],{steps:['바르게 서서 팔을 어깨 높이로 뻗으세요.','작은 원에서 시작해 점점 크게 앞으로 돌리세요.','반대로 뒤로도 돌리세요.'],breathing:'자연스럽게 호흡하세요.',mistakes:['어깨가 으쓱 올라감'],cautions:['어깨가 아프면 범위를 줄이세요.'],easier:'작은 원',harder:'가벼운 물병 들고 하기'});
 E('shoulder_press','숄더 프레스 (물병)','상체',['어깨','팔'],3.5,3,false,['pressA','armsUp'],[3,12],['어깨'],{steps:['물병을 양손에 들고 어깨 높이에서 시작하세요.','배에 힘을 주고 팔을 머리 위로 쭉 밀어 올리세요.','천천히 어깨 높이로 내리세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['허리가 꺾임','어깨가 귀로 올라감'],cautions:['어깨가 아프면 가볍게 하거나 쉬세요.'],easier:'맨손으로 하기',harder:'더 무거운 물병'});
+E('db_curl','덤벨 컬','상체',['팔'],3.5,3,false,['curlA','curlB'],[3,12],['손목'],{equip:'덤벨',steps:['덤벨을 들고 팔을 몸 옆에 내린 채 서세요.','팔꿈치를 옆구리에 붙이고 덤벨을 어깨 쪽으로 들어 올리세요.','맨 위에서 1초 멈추고 천천히 내리세요.','몸을 흔들지 마세요.'],breathing:'올릴 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['반동을 써서 올림','팔꿈치가 앞으로 나옴'],cautions:['손목이 아프면 무게를 낮추세요.'],easier:'가벼운 덤벨이나 물병으로 하기',harder:'내리는 속도를 3초로 늦추기'});
+E('db_front_raise','프런트 레이즈','상체',['어깨'],3.5,3,false,['frontA','frontB'],[3,12],['어깨'],{equip:'덤벨',steps:['덤벨을 허벅지 앞에 들고 서세요.','팔을 곧게 펴 어깨 높이까지 앞으로 들어 올리세요.','잠깐 멈췄다가 천천히 내리세요.','허리가 젖혀지지 않게 배에 힘을 주세요.'],breathing:'올릴 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['반동으로 던져 올림','어깨가 으쓱 올라감'],cautions:['어깨가 아프면 높이를 낮추세요.'],easier:'가벼운 무게로 하기',harder:'한 팔씩 번갈아 하기'});
+E('db_row','덤벨 로우','상체',['등','팔'],4.5,3,true,['rowA','rowB'],[3,10],['허리','어깨'],{equip:'덤벨',steps:['한 손은 벤치나 무릎을 짚고 상체를 숙여 등을 평평하게 하세요.','덤벨을 든 팔을 아래로 늘어뜨리세요.','팔꿈치를 뒤로 당겨 덤벨을 옆구리까지 끌어올리세요.','맨 위에서 날개뼈를 모으고 천천히 내리세요.'],breathing:'당길 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['허리가 둥글게 말림','몸통을 비틀며 반동을 씀'],cautions:['허리가 아프면 벤치에 몸을 기대 지지하세요.'],easier:'가벼운 무게로 하기',harder:'맨 위에서 2초 멈추기'});
+E('db_chest_press','덤벨 체스트 프레스','상체',['가슴','어깨','팔'],4.5,3,false,['chestA','chestB'],[3,10],['어깨','손목'],{equip:'덤벨·벤치',steps:['벤치에 누워 두 발을 바닥(또는 벤치)에 단단히 두세요.','덤벨을 가슴 옆에서 시작해 팔꿈치를 살짝 벌리세요.','가슴 힘으로 덤벨을 위로 밀어 올리세요.','천천히 가슴 옆까지 내리세요.'],breathing:'밀 때 내쉬고 내릴 때 들이쉬세요.',mistakes:['팔꿈치를 너무 벌림','허리가 과하게 꺾임'],cautions:['무거운 무게는 보조자 없이 하지 마세요.','어깨가 아프면 범위를 줄이세요.'],easier:'가벼운 덤벨이나 푸시업으로 대체',harder:'무게를 올리거나 내릴 때 2초 멈추기'});
+E('bench_press','벤치프레스','상체',['가슴','어깨','팔'],5,3,false,['chestA','chestB'],[3,8],['어깨','손목'],{equip:'바벨·벤치',steps:['벤치에 누워 눈이 바 바로 아래에 오게 하세요.','바를 어깨너비보다 넓게 잡고 랙에서 빼세요.','가슴 중간까지 천천히 내리세요.','가슴 힘으로 바를 밀어 올리세요.'],breathing:'내릴 때 들이쉬고 밀 때 내쉬세요.',mistakes:['바를 튕겨 올림','엉덩이가 벤치에서 뜸'],cautions:['반드시 보조자나 안전 바를 사용하세요.','어깨가 아프면 중단하세요.'],easier:'덤벨 체스트 프레스로 하기',harder:'무게를 올리거나 세트를 늘리기'});
+E('pull_up','턱걸이 (풀업)','상체',['등','팔'],6,3,false,['pullA','pullB'],[3,5],['어깨','손목'],{equip:'철봉',steps:['어깨너비보다 넓게 철봉을 잡고 매달리세요.','어깨를 아래로 당긴 채 팔꿈치를 아래로 끌어당기세요.','턱이 봉을 넘을 때까지 올라가세요.','천천히 팔이 펴질 때까지 내려오세요.'],breathing:'올라갈 때 내쉬고 내려갈 때 들이쉬세요.',mistakes:['반동으로 흔들며 올라감','끝까지 내려오지 않음'],cautions:['어깨가 아프면 하지 마세요.','처음엔 밴드 보조나 낮은 봉에서 하세요.'],easier:'밴드 보조 또는 천천히 내려오기만 하기',harder:'무게 추가 또는 올라가서 2초 멈추기'});
+E('lat_pulldown','랫풀다운','상체',['등','팔'],4.5,3,false,['latA','latB'],[3,12],['어깨'],{equip:'머신',steps:['허벅지 패드에 다리를 고정하고 바를 넓게 잡으세요.','가슴을 펴고 상체를 약간만 뒤로 기울이세요.','팔꿈치를 아래로 끌어 바를 쇄골 쪽으로 당기세요.','천천히 팔이 펴질 때까지 올려 보내세요.'],breathing:'당길 때 내쉬고 올릴 때 들이쉬세요.',mistakes:['상체를 뒤로 젖혀 반동을 씀','바를 목 뒤로 당김'],cautions:['어깨가 아프면 무게를 낮추세요.'],easier:'무게를 낮추기',harder:'당긴 채 1초 멈추기'});
+E('tricep_kickback','트라이셉 킥백','상체',['팔'],3.5,3,true,['kickA','kickB'],[3,12],['어깨','허리'],{equip:'덤벨',steps:['한 손은 벤치나 무릎을 짚고 상체를 숙이세요.','덤벨을 든 팔꿈치를 옆구리에 붙여 몸통과 나란히 올리세요.','팔꿈치는 고정한 채 팔뚝을 뒤로 쭉 펴세요.','천천히 처음 자세로 돌아오세요.'],breathing:'펼 때 내쉬고 접을 때 들이쉬세요.',mistakes:['팔꿈치가 내려감','반동으로 휘두름'],cautions:['허리가 아프면 벤치에 몸을 기대세요.'],easier:'가벼운 덤벨이나 물병으로 하기',harder:'맨 끝에서 1초 멈추기'});
 /* --- 스트레칭 --- */
 const stT={hold:true};
 E('cat_cow','고양이-소 자세','스트레칭',['허리','코어','등'],2.3,4,false,['cat','cow'],[2,8],['손목','무릎'],{steps:['네발 자세로 손은 어깨 아래, 무릎은 골반 아래에 두세요.','내쉬며 등을 둥글게 말아 올리고 시선은 배꼽을 보세요(고양이).','들이쉬며 가슴을 열고 등을 아래로 내리며 시선은 앞으로(소).','천천히 반복하세요.'],breathing:'말 때 내쉬고 펼 때 들이쉬세요.',mistakes:['목만 꺾음','너무 빠르게 반복'],cautions:['통증이 느껴지면 범위를 줄이세요.'],easier:'범위를 작게',harder:'각 자세에서 3초 유지'});
@@ -504,7 +555,7 @@ function stepDetail(s){
  if(s.type==='cardio')return `${spN(s)} ${spU(s)}`+(s.incline?` · 경사 ${s.incline}%`:'');
  const ex=EX[s.exerciseId];
  if(ex.hold)return `${s.secPerRep}초 유지${s.perSide?' (좌·우)':''} × ${s.sets}세트`;
- return `${s.perSide?'좌우 ':''}${s.reps}회 × ${s.sets}세트 · 휴식 ${restOf(s)}초`;
+ return `${s.perSide?'좌우 ':''}${s.reps}회 × ${s.sets}세트`+(s.kg?` · ${s.kg}kg`:'')+` · 휴식 ${restOf(s)}초`;
 }
 function stepLine(s){ // 비교 화면용 한 줄
  if(s.type==='cardio')return `${s.name} ${s.speed.toFixed(1)}${s.incline?` 경사${s.incline}%`:''} · ${fmtMin(s.durationSec)}`;
@@ -1249,9 +1300,9 @@ A.stDel=d=>{
  toastUndo('"'+s.name+'" 뺐어요',()=>{ctx.steps.splice(Math.min(i,ctx.steps.length),0,s);if(ctx===UI.coachRes)ctx.edited=true;else save();render()});
 };
 /* ---------- 운동 고르기 (검색 · 여러 개 선택) ---------- */
-const PK_CATS=['전체','유산소','하체','코어','상체','스트레칭'];
-const PK_ALIAS={treadmill_run:'달리기 조깅 러닝 런닝 뛰기 트레드밀 야외',treadmill_walk:'걷기 워킹 산책 트레드밀 야외',treadmill_fastwalk:'빠르게 파워워킹 워킹 걷기 트레드밀 야외',incline_walk:'오르막 언덕 경사 걷기 트레드밀',easy_walk:'산책 걷기 워킹 천천히 야외',bike:'자전거 사이클 싸이클 바이크 스피닝 라이딩 실내자전거 야외',jump_rope:'줄넘기 줄 로프 점프 뛰기',stair_climber:'천국의계단 천국의 계단 스텝밀 스텝퍼 계단 계단오르기 스테어'};
-const pkHay=ex=>(ex.name+' '+ex.cat+' '+ex.targets.join(' ')+' '+(PK_ALIAS[ex.id]||'')).toLowerCase();
+const PK_CATS=['전체','유산소','하체','코어','상체','스트레칭','기구'];
+const PK_ALIAS={treadmill_run:'달리기 조깅 러닝 런닝 뛰기 트레드밀 야외',treadmill_walk:'걷기 워킹 산책 트레드밀 야외',treadmill_fastwalk:'빠르게 파워워킹 워킹 걷기 트레드밀 야외',incline_walk:'오르막 언덕 경사 걷기 트레드밀',easy_walk:'산책 걷기 워킹 천천히 야외',bike:'자전거 사이클 싸이클 바이크 스피닝 라이딩 실내자전거 야외',jump_rope:'줄넘기 줄 로프 점프 뛰기',stair_climber:'천국의계단 천국의 계단 스텝밀 스텝퍼 계단 계단오르기 스테어',db_curl:'컬 이두 바이셉 팔운동 팔뚝',db_row:'로우 등운동 광배 등',db_chest_press:'벤치 가슴 체스트 프레스 가슴운동',bench_press:'벤치 바벨 가슴 체스트 가슴운동',rdl:'데드리프트 데드 루마니안 햄스트링 허벅지 뒤',pull_up:'턱걸이 풀업 철봉 친업 등운동',lat_pulldown:'랫풀 랫풀다운 광배 등운동 머신 등',goblet_squat:'고블릿 스쿼트 덤벨스쿼트',tricep_kickback:'삼두 트라이셉 킥백 팔뚝 팔운동',db_lunge:'런지 덤벨런지',hip_thrust:'힙쓰러스트 힙업 엉덩이 둔근',jump_squat:'점프스쿼트 점프 스쿼트 플라이오 폭발',leg_ext:'레그익스텐션 레그 익스텐션 허벅지 앞 머신',db_front_raise:'프런트 프론트 레이즈 어깨 어깨운동'};
+const pkHay=ex=>(ex.name+' '+ex.cat+' '+ex.targets.join(' ')+' '+(ex.equip||'')+' '+(PK_ALIAS[ex.id]||'')).toLowerCase();
 const PK_SYN=[[/^(엉덩이|힙|둔근|힙업)$/,['둔근']],[/^(복부|뱃살|배|복근|코어|윗몸)$/,['복근','코어']],[/^허벅지$/,['대퇴사두','햄스트링','내전근']],[/^(다리|하반신)$/,['하체','대퇴사두','둔근','햄스트링','종아리']],[/^상체$/,['가슴','어깨','팔','등']],[/^(팔뚝|이두|삼두)$/,['팔']],[/^(날개뼈|거북목)$/,['등','어깨']],[/^흉근$/,['가슴']],[/^(유연성|이완|스트레칭)$/,['__stretch']]];
 const pkTags=(ex,tags)=>tags.some(g=>g==='__stretch'?ex.cat==='스트레칭':ex.targets.includes(g));
 function pkTok(ex,tok){
@@ -1261,7 +1312,7 @@ function pkTok(ex,tok){
 function pkFilter(){
  const P=UI.pk,toks=(P.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
  const fb=toks.map(tok=>LIB.every(e=>!pkTok(e,tok)));
- return LIB.filter(ex=>(P.cat==='전체'||ex.cat===P.cat)&&toks.every((tok,i)=>{
+ return LIB.filter(ex=>(P.cat==='전체'||(P.cat==='기구'?!!ex.equip:ex.cat===P.cat))&&toks.every((tok,i)=>{
   if(!fb[i])return pkTok(ex,tok);
   return KW.some(([re,p])=>re.test(tok)&&(PART_MAP[p]||[]).some(g=>g==='__stretch'?ex.cat==='스트레칭':ex.targets.includes(g)));
  }));
@@ -1270,7 +1321,7 @@ function pkRowHtml(ex){
  const P=UI.pk,i=P.sel.indexOf(ex.id),on=i>=0,k=ex.cat==='스트레칭'?'stretch':ex.cat==='유산소'?'walk':'strength';
  const hit=ex.loadOn.filter(a=>S.painAreas[a]);
  const open=P.open===ex.id;
- return '<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="'+ex.id+'" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(ex,1)+'</div><div class="sp" style="min-width:0"><div class="tt">'+esc(ex.name)+'</div><div class="dt">'+esc(ex.cat)+' · '+esc(ex.targets.filter(x=>x!==ex.cat).slice(0,3).join('·'))+'</div><div class="dt">권장 '+esc(recText(ex))+(ex.cat==='유산소'&&!ACT[ex.id]?' · 트레드밀·야외 모두 OK':'')+'</div>'+(hit.length?'<div class="dt" style="color:var(--bad);font-weight:800">⚠ '+esc(hit.join('·'))+' 부담</div>':'')+'</div><button class="mini-btn" data-act="pkInfo" data-id="'+ex.id+'" aria-label="운동법 보기">'+(open?'▲':'ⓘ')+'</button><div class="pk-chk">'+(on?(i+1):'+')+'</div></div>'+
+ return '<div class="pk-row'+(on?' on':'')+'" data-act="pkTog" data-id="'+ex.id+'" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(ex,1)+'</div><div class="sp" style="min-width:0"><div class="tt">'+esc(ex.name)+'</div><div class="dt">'+esc(ex.cat)+' · '+esc(ex.targets.filter(x=>x!==ex.cat).slice(0,3).join('·'))+(ex.equip?' · 기구: '+esc(ex.equip):'')+'</div><div class="dt">권장 '+esc(recText(ex))+(ex.cat==='유산소'&&!ACT[ex.id]?' · 트레드밀·야외 모두 OK':'')+'</div>'+(hit.length?'<div class="dt" style="color:var(--bad);font-weight:800">⚠ '+esc(hit.join('·'))+' 부담</div>':'')+'</div><button class="mini-btn" data-act="pkInfo" data-id="'+ex.id+'" aria-label="운동법 보기">'+(open?'▲':'ⓘ')+'</button><div class="pk-chk">'+(on?(i+1):'+')+'</div></div>'+
   (open?'<div class="pk-info">'+figSvg(ex)+'<div class="sub" style="text-align:center;margin:4px 0">▶ 이렇게 움직여요</div><ol>'+ex.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><div class="sub" style="margin-top:6px">쉬운 버전: '+esc(ex.easier)+'</div></div>':'');
 }
 function pkListHtml(){
@@ -1331,7 +1382,7 @@ A.stEdit=d=>{
  let f='<h3>'+esc(s.name)+' 수정</h3><label class="f">이름</label><input id="e-name" type="text" value="'+esc(s.name)+'">';
  if(s.type==='cardio')f+='<label class="f">시간 (분)</label><input id="e-dur" type="number" inputmode="decimal" step="0.5" value="'+s.durationSec/60+'"><div class="row"><div class="sp"><label class="f">'+(actOf(s)?'하한 ('+spU(s)+')':'속도 하한 (km/h)')+'</label><input id="e-smin" type="number" inputmode="decimal" step="0.1" value="'+s.speedMin+'"></div><div class="sp"><label class="f">속도 상한</label><input id="e-smax" type="number" inputmode="decimal" step="0.1" value="'+s.speedMax+'"></div></div><label class="f">기본 속도 (범위 안에서 조절)</label><input id="e-sp" type="number" inputmode="decimal" step="0.1" value="'+s.speed+'">'+(actOf(s)?'':'<label class="f">경사 (%)</label><input id="e-inc" type="number" inputmode="decimal" step="0.5" value="'+(s.incline||0)+'">')+'';
  else if(s.type==='rest')f+='<label class="f">시간 (초)</label><input id="e-dur" type="number" inputmode="numeric" value="'+s.durationSec+'">';
- else{const ex=EX[s.exerciseId];f+='<div class="row"><div class="sp"><label class="f">세트</label><input id="e-sets" type="number" inputmode="numeric" value="'+s.sets+'"></div>'+(ex.hold?'<div class="sp"><label class="f">유지 시간 (초)</label><input id="e-spr" type="number" inputmode="numeric" value="'+s.secPerRep+'"></div>':'<div class="sp"><label class="f">횟수</label><input id="e-reps" type="number" inputmode="numeric" value="'+s.reps+'"></div>')+'</div><div class="row"><div class="sp"><label class="f">세트 사이 휴식 (초, 비우면 기본)</label><input id="e-rest" type="number" inputmode="numeric" value="'+(s.restSec==null?'':s.restSec)+'" placeholder="기본 '+S.profile.restSecDefault+'"></div>'+(ex.hold?'':'<div class="sp"><label class="f">1회 소요 (초)</label><input id="e-spr" type="number" inputmode="decimal" step="0.5" value="'+s.secPerRep+'"></div>')+'</div><span class="chip '+(s.perSide?'on':'')+'" id="e-ps" data-act="togPs" style="margin-top:10px">좌우 각각</span>'}
+ else{const ex=EX[s.exerciseId];f+='<div class="row"><div class="sp"><label class="f">세트</label><input id="e-sets" type="number" inputmode="numeric" value="'+s.sets+'"></div>'+(ex.hold?'<div class="sp"><label class="f">유지 시간 (초)</label><input id="e-spr" type="number" inputmode="numeric" value="'+s.secPerRep+'"></div>':'<div class="sp"><label class="f">횟수</label><input id="e-reps" type="number" inputmode="numeric" value="'+s.reps+'"></div>')+'</div><div class="row"><div class="sp"><label class="f">세트 사이 휴식 (초, 비우면 기본)</label><input id="e-rest" type="number" inputmode="numeric" value="'+(s.restSec==null?'':s.restSec)+'" placeholder="기본 '+S.profile.restSecDefault+'"></div>'+(ex.hold?'':'<div class="sp"><label class="f">1회 소요 (초)</label><input id="e-spr" type="number" inputmode="decimal" step="0.5" value="'+s.secPerRep+'"></div>')+'</div>'+(ex.equip?'<label class="f">무게 (kg, 선택)</label><input id="e-kg" type="number" inputmode="decimal" step="0.5" value="'+(s.kg||'')+'" placeholder="예: 8">':'')+'<span class="chip '+(s.perSide?'on':'')+'" id="e-ps" data-act="togPs" style="margin-top:10px">좌우 각각</span>'}
  f+='<div class="row" style="margin-top:14px"><button class="btn sp" data-act="mclose">취소</button><button class="btn pri sp" data-act="stSave" data-id="'+s.id+'">저장</button></div>';
  openModal(f);
 };
@@ -1351,6 +1402,7 @@ A.stSave=d=>{
   s.secPerRep=Math.max(1,n('e-spr',s.secPerRep));
   const re=$('#e-rest').value;s.restSec=re===''?null:Math.max(0,Math.round(+re));
   s.perSide=$('#e-ps').classList.contains('on');
+  const kgE=$('#e-kg');if(kgE){const kv=parseFloat(kgE.value);if(kv>0)s.kg=r1(kv);else delete s.kg}
  }
  touch();closeModal();toast('저장했어요');render();
 };
@@ -1497,7 +1549,7 @@ function planCourse(inp){
   const tags=new Set();parts.forEach(p=>(PART_MAP[p]||[]).forEach(t=>tags.add(t)));
   const sBudget=Math.round(B*sShare);
   // 근력 후보
-  const cand=LIB.filter(e=>(e.cat==='하체'||e.cat==='코어'||e.cat==='상체')&&!(blockLower&&e.cat==='하체')&&!(I.extra==='upper'&&e.cat==='상체'))
+  const cand=LIB.filter(e=>!e.equip&&!e.skipCoach&&(e.cat==='하체'||e.cat==='코어'||e.cat==='상체')&&!(blockLower&&e.cat==='하체')&&!(I.extra==='upper'&&e.cat==='상체'))
    .map((e,i)=>({e,i,sc:e.targets.reduce((a,t,k)=>a+(tags.has(t)?(k===0?3:1):0),0)})).filter(x=>x.sc>0);
   const okc=cand.filter(x=>!isOut(x.e)).sort((a,b)=>b.sc-a.sc||(seed?hsh(a.e.id+seed)-hsh(b.e.id+seed):a.i-b.i));
   const exclTop=cand.filter(x=>isBlocked(x.e)).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.e.name);
