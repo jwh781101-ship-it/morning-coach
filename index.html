@@ -21,7 +21,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:calc(16px*var(--fs));line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
-#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px 170px}
+/* --padb: 하단 고정 바(탭바 + CTA)가 실제로 덮는 높이를 JS가 재서 넣는다 (syncFixedBars) */
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px var(--padb,200px)}
 h1,h2,h3,h4{margin:0}
 h2{font-size:calc(22px*var(--fs))}h3{font-size:calc(18px*var(--fs))}h4{font-size:calc(15px*var(--fs))}
 .card{background:var(--card);border-radius:var(--r);padding:14px;margin:0 0 12px;border:1px solid var(--line)}
@@ -70,7 +71,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .sum b{display:block;font-size:calc(22px*var(--fs))}
 .sum span{font-size:calc(12px*var(--fs));color:var(--sub)}
-.cta{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));padding:8px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:20}
+.cta{position:fixed;left:0;right:0;bottom:calc(var(--tabbar-h,66px) + 8px);padding:8px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:20}
 .cta.nb{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cta .in{max-width:520px;margin:0 auto;display:flex;gap:8px}
 .cta .btn.hero{font-size:calc(28px*var(--fs));min-height:calc(84px*var(--fs));padding:8px}
@@ -915,10 +916,23 @@ function tabbar(){
  return '<div class="tabbar"><div class="in">'+t.map(([k,l,ic])=>'<button class="'+(UI.tab===k&&!UI.view?'on':'')+'" data-act="tab" data-t="'+k+'">'+icon(ic)+l+'</button>').join('')+'</div></div>';
 }
 let lastKey='';
+/* 하단 고정 바(탭바 + .cta)가 화면 아래에서 실제로 덮는 높이를 재서 #app 아래 여백으로 넣는다.
+   -> 본문 마지막 요소(예: '오늘 운동 바꾸기' 버튼)가 고정 버튼에 가려지지 않는다. */
+function syncFixedBars(){
+ const app=$('#app');if(!app)return;
+ const tab=app.querySelector('.tabbar');
+ const th=tab?Math.round(tab.getBoundingClientRect().height):0;
+ document.documentElement.style.setProperty('--tabbar-h',th+'px');
+ const vh=window.innerHeight||document.documentElement.clientHeight||0;
+ let cover=th;
+ app.querySelectorAll('.cta').forEach(c=>{const r=c.getBoundingClientRect();if(r.height>0)cover=Math.max(cover,Math.round(vh-r.top))});
+ const pad=cover+20;
+ if(app.__pad!==pad){app.__pad=pad;document.documentElement.style.setProperty('--padb',pad+'px')}
+}
 function render(){
  document.documentElement.dataset.theme=S&&S.profile?S.profile.theme:'light';document.documentElement.style.setProperty('--fs',String(S&&S.profile&&S.profile.fs?S.profile.fs:1.2));
  const app=$('#app');
- if(!S.profile||UI.ob){app.innerHTML=viewWizard();window.scrollTo(0,0);lastKey='';return}
+ if(!S.profile||UI.ob){app.innerHTML=viewWizard();window.scrollTo(0,0);lastKey='';syncFixedBars();return}
  const TM={routine:'mine',history:'log',settings:'log',rec:'mine'};
  if(TM[UI.tab]){if(UI.tab==='history')UI.logOpen=true;if(UI.tab==='rec')UI.mv='rec';UI.tab=TM[UI.tab]}
  let body;
@@ -928,6 +942,7 @@ function render(){
  const y=window.scrollY;
  app.innerHTML=(storageOK?'':'<div class="alert warn">이 브라우저에서 저장소를 쓸 수 없어 데이터가 앱을 닫으면 사라집니다. (사생활 보호 모드인지 확인하세요)</div>')+body+(UI.view==='done'?'':tabbar());
  window.scrollTo(0,key===lastKey?y:0);lastKey=key;
+ syncFixedBars();
 }
 function tlHtml(steps){
  const pl=expand(steps),tot=pl.reduce((a,s)=>a+stepSec(s),0)||1;
@@ -2212,6 +2227,10 @@ function boot(){
  if(S.pendingDone)UI.view='done';
  if(S.activeRun&&(!S.activeRun.meta||S.activeRun.meta.date!==T()))S.activeRun=null;
  setupPWA();render();
+ let szT=null;const onSz=()=>{clearTimeout(szT);szT=setTimeout(syncFixedBars,60)};
+ window.addEventListener('resize',onSz);
+ window.addEventListener('orientationchange',onSz);
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',onSz);
 }
 boot();
 </script>
