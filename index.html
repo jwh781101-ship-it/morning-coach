@@ -74,7 +74,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
 .cta{position:fixed;left:0;right:0;bottom:calc(var(--tabbar-h,66px) + 8px);padding:8px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:20}
 .cta.nb{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cta .in{max-width:520px;margin:0 auto;display:flex;gap:8px}
-.cta .btn.hero{font-size:calc(28px*var(--fs));min-height:calc(84px*var(--fs));padding:8px}
+.cta .btn.hero{font-size:calc(16px*var(--fs));min-height:calc(48px*var(--fs));padding:4px 8px;border-radius:16px}
 .cta .btn{flex:1;font-size:calc(17px*var(--fs));padding:8px 6px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
@@ -268,8 +268,8 @@ const POSES={
  fig4:PZ([22,80,32,82,62,83,46,85,60,86,46,85,60,86,80,60,84,84,90,56,76,62],{nf:1}),
  sideA:PZ([20,72,30,76,58,80,22,84,28,78,44,72,50,84,82,76,60,84,82,75,60,83],{nf:1}),
  clamEnd:PZ([20,72,30,76,58,80,22,84,28,78,44,72,50,84,82,78,60,86,84,58,60,82],{nf:1}),
- sideLegA:PZ([20,72,30,76,58,80,22,84,28,78,44,72,50,84,88,82,116,84,88,81,116,82],{nf:1}),
- sideLegB:PZ([20,72,30,76,58,80,22,84,28,78,44,72,50,84,88,82,116,84,90,66,116,52],{nf:1}),
+ sideLegA:PZ([60,16,60,27,60,55,47,40,53,51,73,40,67,51,62,74,64,90,57,74,56,90]),
+ sideLegB:PZ([60,16,60,27,60,55,47,40,53,51,73,40,67,51,75,64,90,74,57,74,56,90]),
  quad:PZ([86,54,74,62,42,64,74,76,74,88,76,76,76,88,42,84,24,88,44,84,26,88],{nf:1}),
  birdEnd:PZ([86,54,74,62,42,64,90,60,106,60,76,76,76,88,42,84,24,88,20,66,4,66],{nf:1}),
  donkeyEnd:PZ([86,54,74,62,42,64,74,76,74,88,76,76,76,88,42,84,24,88,22,66,22,46],{nf:1}),
@@ -460,7 +460,7 @@ E('jump_rope','줄넘기','유산소',['심폐','종아리','전신'],11.8,0,fal
 E('stair_climber','천국의 계단','유산소',['심폐','둔근','대퇴사두','종아리'],9,0,false,['stairA','stairB'],[1,1200],['무릎','발목'],{sp:[4,8],steps:['손잡이는 가볍게만 잡고 몸을 세우세요. 체중을 손잡이에 싣지 마세요.','발 전체로 발판을 밟고 한 칸씩 번갈아 올라가세요.','엉덩이에 힘을 주고 허리는 곧게 펴세요.','단계는 대화가 가능한 정도에서 시작하세요.'],breathing:'두 걸음에 들이쉬고 두 걸음에 내쉬세요.',mistakes:['손잡이에 기대 체중을 실음','상체가 앞으로 많이 숙여짐'],cautions:['무릎이나 발목이 아프면 단계를 낮추거나 중단하세요.','어지러우면 바로 단계를 낮추고 멈추세요.'],easier:'단계를 1~2 낮추기',harder:'단계를 올리거나 한 칸 건너 올라가기'});
 E('squat','스쿼트','하체',['대퇴사두','둔근','햄스트링','하체'],5.0,3,false,['armsFwd','squatDown'],[3,15],['무릎','허벅지 앞','허리'],{steps:['발을 어깨너비로 벌리고 발끝은 약간 바깥으로 향하세요.','엉덩이를 뒤로 빼며 의자에 앉듯이 내려가세요.','허벅지가 바닥과 가까워질 때까지(편한 만큼) 내려가세요.','발바닥 전체로 바닥을 밀며 일어나 엉덩이에 힘을 주세요.'],breathing:'내려가며 들이쉬고 올라오며 내쉬세요.',mistakes:['무릎이 안쪽으로 모임','뒤꿈치가 들리고 허리가 둥글게 말림'],cautions:['무릎 통증이 있으면 얕게 하거나 월 스쿼트로 바꾸세요.'],easier:'의자에 앉았다 일어나기, 얕게 내려가기',harder:'3초 내려가기, 1.5초 멈춤'});
 E('reverse_lunge','리버스 런지','하체',['대퇴사두','둔근','햄스트링','하체'],5.0,3.5,true,['standHip','lungeEnd'],[2,8],['무릎','허벅지 앞','허벅지 뒤','고관절','허리'],{steps:['허리에 손을 얹고 바르게 서세요.','한 발을 뒤로 크게 내딛고 뒷무릎을 바닥 가까이 내리세요.','앞무릎이 발끝을 넘지 않게, 상체는 곧게 유지하세요.','앞발 뒤꿈치로 밀어 처음 자세로 돌아오세요.','좌우 한 번씩 반복하세요.'],breathing:'내려가며 들이쉬고 올라오며 내쉬세요.',mistakes:['앞무릎이 안쪽으로 무너짐','상체가 앞으로 숙여짐'],cautions:['균형이 불안하면 벽이나 의자를 가볍게 잡으세요.','무릎 통증이 있으면 하지 마세요.'],easier:'깊이를 얕게, 벽 잡고 하기',harder:'덤벨(물병) 들고 하기'});
-E('side_leg_raise','옆으로 다리들기','하체',['둔근','고관절','내전근','하체'],3.5,2.5,true,['sideLegA','sideLegB'],[2,15],['고관절'],{steps:['옆으로 누워 아래 팔로 머리를 받치세요.','몸통은 일직선, 위쪽 다리를 곧게 펴세요.','발끝이 정면을 향하게 하고 위쪽 다리를 천천히 45도까지 올리세요.','1초 멈췄다가 천천히 내리세요. 반대쪽도 같은 횟수 하세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['몸통이 뒤로 젖혀지며 반동 사용','다리를 너무 높이 올려 골반이 돌아감'],cautions:['고관절이 불편하면 범위를 줄이거나 클램쉘로 바꾸세요.'],easier:'무릎을 굽힌 채 올리기',harder:'발목 밴드나 3초 유지 추가'});
+E('side_leg_raise','옆으로 다리들기','하체',['둔근','고관절','내전근','하체'],3.5,2.5,true,['sideLegA','sideLegB'],[2,15],['고관절'],{steps:['두 발을 어깨너비로 서고 손은 허리에 올리거나 균형을 잡으세요.','몸통을 곧게 세우고 시선은 정면을 보세요.','한쪽 다리를 무릎을 편 채 옆으로 천천히 들어 올리세요.','1초 멈췄다가 천천히 내리세요. 반대쪽도 같은 횟수 하세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['몸통이 옆으로 기울며 반동을 줌','발끝이 바깥으로 돌아가거나 다리를 앞으로 들어 올림'],cautions:['고관절이나 허리가 불편하면 높이를 낮추세요.','균형이 흔들리면 벽이나 의자를 살짝 잡으세요.'],easier:'들어 올리는 높이를 낮추기',harder:'발목 밴드나 3초 유지 추가'});
 E('knee_up','니업 (제자리 무릎 올리기)','하체',['고관절','복근','대퇴사두','하체'],4.0,2,true,['stand','kneeUp'],[2,15],['무릎','고관절','허리','허벅지 앞'],{steps:['바르게 서서 배에 힘을 주세요.','한쪽 무릎을 골반 높이까지 끌어올리세요.','반대편 팔은 자연스럽게 앞으로 흔드세요.','천천히 내리고 좌우 모두 같은 횟수 반복하세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['상체가 뒤로 젖혀짐','발을 쿵쿵 내리꽂음'],cautions:['무릎·고관절이 불편하면 범위를 줄이세요.'],easier:'무릎을 낮게, 벽 잡고 하기',harder:'속도를 올려 제자리 달리기'});
 E('calf_raise','카프레이즈','하체',['종아리','하체'],3.5,2,false,['stand','calfUp'],[2,20],['발목','종아리'],{steps:['발을 골반 너비로 벌리고 바르게 서세요.','발뒤꿈치를 최대한 높이 들어 올리세요.','꼭대기에서 1초 멈추세요.','천천히 내려오며 뒤꿈치가 바닥에 닿기 직전까지 내리세요.'],breathing:'올라가며 내쉬고 내려오며 들이쉬세요.',mistakes:['발목이 바깥으로 꺾임','반동으로 튀어 오름'],cautions:['발목이나 종아리가 아프면 쉬세요.'],easier:'벽을 가볍게 잡고 하기',harder:'한 발로 하기'});
 E('glute_bridge','글루트 브릿지','하체',['둔근','햄스트링','허리','하체'],3.5,3,false,['supine','bridge'],[3,12],['허벅지 뒤'],{steps:['누워서 무릎을 굽히고 발을 골반 너비로 두세요.','엉덩이에 힘을 주며 골반을 천장으로 들어 올리세요.','어깨-골반-무릎이 일직선이 되면 2초 멈추세요.','천천히 내려오세요.'],breathing:'올리며 내쉬고 내리며 들이쉬세요.',mistakes:['허리를 과하게 꺾어 올림','무릎이 벌어짐'],cautions:['허벅지 뒤쪽에 쥐가 나면 발을 엉덩이 쪽으로 당기세요.'],easier:'올리는 높이를 낮게',harder:'한 발로 하기'});
@@ -1071,8 +1071,7 @@ function viewToday(){
   const tot=Math.round(planSec(steps)/60);
   const kl={coach:'AI 코치 코스',manual:'직접 만든 코스',pick:'선택한 코스',adjust:'몸 상태 조정'}[tdt&&tdt.kind||'']||'';
   h+='<div class="card"><div class="row"><h3 class="sp">'+esc(nm)+'</h3>'+(kl?'<span class="badge warn">'+kl+'</span>':'')+'</div><div class="sub" style="margin:2px 0 10px">약 '+tot+'분 · 운동 '+real.length+'가지</div>'+
-   real.slice(0,4).map(s=>{const k=kindOf(s);return '<div class="scard" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(EX[s.exerciseId],1)+'</div><div class="sp"><div class="tt">'+esc(s.name)+'</div><div class="dt">'+esc(stepDetail(s))+'</div></div><div class="tm">'+fmtMin(stepSec(s))+'</div></div>'}).join('')+
-   (real.length>4?'<div class="sub" style="text-align:center">… 외 '+(real.length-4)+'가지</div>':'')+'</div>'+
+   real.map(s=>{const k=kindOf(s);return '<div class="scard" style="border-left-color:var('+KC[k]+')"><div class="ic">'+figSvg(EX[s.exerciseId],1)+'</div><div class="sp"><div class="tt">'+esc(s.name)+'</div><div class="dt">'+esc(stepDetail(s))+'</div></div><div class="tm">'+fmtMin(stepSec(s))+'</div></div>'}).join('')+'</div>'+
    '<div class="cta"><div class="in"><button class="btn pri hero" style="margin:0" data-act="start">'+(tl.length?'한 번 더 하기':'운동 시작')+'</button></div></div>';
  }
  if(!empty)h+='<button class="btn big" style="width:100%;margin-top:12px" data-act="changeToday">오늘 운동 바꾸기</button>';
@@ -1715,7 +1714,7 @@ A.resetAll=()=>confirmBox('모든 기록과 루틴, 프로필을 지울까요? (
 const COACH_WANTS=['러닝','걷기','유산소 위주','하체','엉덩이','코어/복근','상체','등','전신','스트레칭','가볍게'];
 const WANT_PARTS={'하체':['하체'],'엉덩이':['엉덩이'],'코어/복근':['코어/복근'],'상체':['가슴','어깨','팔'],'등':['등'],'전신':['하체','코어/복근','가슴','등']};
 const PAIN_STRETCH={'허리':['knee_to_chest','child_pose'],'허벅지 앞':['quad_stretch'],'허벅지 뒤':['hamstring_stretch'],'종아리':['calf_stretch'],'발목':['calf_stretch'],'고관절':['hip_flexor_stretch','glute_stretch'],'어깨':['shoulder_stretch']};
-const LYING_IDS=new Set(['side_leg_raise','glute_bridge','clamshell','dead_bug','crunch','superman','leg_raise','glute_stretch','knee_to_chest']);
+const LYING_IDS=new Set(['glute_bridge','clamshell','dead_bug','crunch','superman','leg_raise','glute_stretch','knee_to_chest']);
 const LIE_WORD=/누워|누운|눕|드러눕|엎드/,LIE_AVOID=/피해|피하|빼\s*(줘|주|고|자)|빼고|말고|싫|제외|하지\s*마|안\s*하|안\s*할|못\s*하|불편|곤란/;
 const RUN_BLOCK=['무릎','발목','종아리','허리','고관절'];
 const hsh=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return Math.abs(x)};
